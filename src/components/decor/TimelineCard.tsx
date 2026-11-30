@@ -101,9 +101,9 @@ export default function TimelineCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.5 + index * 0.15, type: "spring", stiffness: 200, damping: 15 }}
     >
-      {/* swaying part: the card swings around its peg; the note below stays still */}
+      {/* swaying part: the card and the letter hanging under it swing together around the peg */}
       <motion.div
-        className="relative w-full origin-top"
+        className="relative flex w-full origin-top flex-col items-center"
         initial={{ rotate: tilt }}
         animate={reduce ? { rotate: tilt } : { rotate: [tilt, tilt + 1.5, tilt - 1, tilt] }}
         transition={reduce ? { duration: 0 } : { duration: 4 + (index % 3), repeat: Infinity, ease: "easeInOut" }}
@@ -132,30 +132,31 @@ export default function TimelineCard({
           aria-hidden
           className="absolute -top-3 left-1/2 z-10 h-8 w-3 -translate-x-1/2 rounded-sm bg-[linear-gradient(90deg,#a8733f,#d7a46a_45%,#a8733f)] shadow-md shadow-black/50 ring-1 ring-[#6e4521]/70"
         />
-      </motion.div>
 
-      <AnimatePresence initial={false}>
-        {letter && open && (
-          <motion.div
-            key="note"
-            className="overflow-hidden"
-            style={{ width: NOTE_WIDTH }}
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: reduce ? 0 : 0.45, ease: "easeOut" }}
-          >
-            <span aria-hidden className="mx-auto block h-5 w-[2px] bg-[#3b2618]" />
-            <div
-              className="relative max-h-[40vh] overflow-y-auto rounded-[3px] px-4 py-3.5 text-sm leading-relaxed text-wine shadow-[0_14px_26px_-8px_rgb(12_4_8/0.75)]"
-              style={{ background: PAPER }}
+        {/* the letter hangs from the card by a short thread */}
+        <AnimatePresence initial={false}>
+          {letter && open && (
+            <motion.div
+              key="note"
+              className="shrink-0 overflow-hidden"
+              style={{ width: NOTE_WIDTH }}
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: reduce ? 0 : 0.45, ease: "easeOut" }}
             >
-              <span aria-hidden className="pointer-events-none absolute inset-[5px] rounded-[2px] border border-dashed border-wine/30" />
-              <Paragraphs items={letter} className="relative" />
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              <span aria-hidden className="mx-auto block h-5 w-[2px] bg-[#3b2618]" />
+              <div
+                className="relative max-h-[40vh] overflow-y-auto rounded-[3px] px-4 py-3.5 text-sm leading-relaxed text-wine shadow-[0_14px_26px_-8px_rgb(12_4_8/0.75)]"
+                style={{ background: PAPER }}
+              >
+                <span aria-hidden className="pointer-events-none absolute inset-[5px] rounded-[2px] border border-dashed border-wine/30" />
+                <Paragraphs items={letter} className="relative" />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.div>
     </motion.div>
   );
 }
