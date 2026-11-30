@@ -1,0 +1,112 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { formatDate, matchByNumber, orderNumber, parseTimeline, ropeLayout, ROPE } from "../src/lib/timeline.ts";
+
+test("parseTimeline keeps valid items with their 1-based order", () => {
+  const r = parseTimeline([
+    { date: "2025-12-02", title: "Ngày đầu tiên" },
+    { date: "Tết 2026", title: "  Đón Tết  " },
+  ]);
+  assert.deepEqual(r.entries, [
+    { order: 1, date: "2025-12-02", title: "Ngày đầu tiên" },
+    { order: 2, date: "Tết 2026", title: "Đón Tết" },
+  ]);
+  assert.equal(r.total, 2);
+  assert.deepEqual(r.warnings, []);
+});
+
+test("parseTimeline skips items without a title but keeps the numbering", () => {
+  const r = parseTimeline([{ title: "Một" }, { date: "2026-01-01" }, "chữ", null, { title: "  " }, { title: "Sáu" }]);
+  assert.deepEqual(
+    r.entries.map((e) => [e.order, e.title]),
+    [
+      [1, "Một"],
+      [6, "Sáu"],
+    ],
+  );
+  assert.equal(r.total, 6);
+  assert.equal(r.warnings.length, 4);
+  assert.match(r.warnings[0], /item 2/);
+});
+
+test("parseTimeline treats a missing or non-string date as empty", () => {
+  const r = parseTimeline([{ title: "A" }, { title: "B", date: 2026 }]);
+  assert.deepEqual(
+    r.entries.map((e) => e.date),
+    ["", ""],
+  );
+});
+
+test("parseTimeline rejects anything that is not an array", () => {
+  for (const raw of [{}, "x", 3, null]) {
+    const r = parseTimeline(raw);
+    assert.deepEqual(r.entries, []);
+    assert.equal(r.total, 0);
+    assert.equal(r.warnings.length, 1);
+  }
+});
+
+test("orderNumber reads the leading number", () => {
+  assert.equal(orderNumber("03-hen-ho.svg"), 3);
+  assert.equal(orderNumber("03.txt"), 3);
+  assert.equal(orderNumber("12_tet.svg"), 12);
+  assert.equal(orderNumber("7 ngay.svg"), 7);
+  assert.equal(orderNumber("hen-ho.svg"), null);
+  assert.equal(orderNumber("00-x.svg"), null);
+  assert.equal(orderNumber("3a.svg"), null);
+});
+
+test("matchByNumber places files by their number, not their position", () => {
+  const r = matchByNumber(["04.txt", "01.txt", "notes.txt"], 4);
+  assert.deepEqual(r.files, ["01.txt", null, null, "04.txt"]);
+  assert.deepEqual(r.warnings, []);
+});
+
+test("matchByNumber keeps the first of duplicates and ignores numbers past count", () => {
+  const r = matchByNumber(["02-b.svg", "02-a.svg", "05-x.svg"], 3);
+  assert.deepEqual(r.files, [null, "02-a.svg", null]);
+  assert.equal(r.warnings.length, 2);
+  assert.ok(r.warnings.some((w) => w.includes("02-b.svg")));
+  assert.ok(r.warnings.some((w) => w.includes("05-x.svg")));
+});
+
+test("formatDate turns ISO dates into DD/MM/YYYY and leaves other text alone", () => {
+  assert.equal(formatDate("2025-12-02"), "02/12/2025");
+  assert.equal(formatDate("Tết 2026"), "Tết 2026");
+  assert.equal(formatDate(""), "");
+  assert.equal(formatDate("2025-12-2"), "2025-12-2");
+});
+
+test("ropeLayout with no cards is empty", () => {
+  const r = ropeLayout(0);
+  assert.equal(r.width, 0);
+  assert.equal(r.path, "");
+  assert.deepEqual(r.anchors, []);
+});
+
+test("ropeLayout spaces cards evenly and grows with the count", () => {
+  const one = ropeLayout(1);
+  const five = ropeLayout(5);
+  assert.equal(one.width, 2 * ROPE.margin);
+  assert.equal(five.width, 2 * ROPE.margin + 4 * ROPE.spacing);
+  assert.equal(five.anchors.length, 5);
+  assert.deepEqual(
+    five.anchors.map((a) => a.x),
+    [130, 350, 570, 790, 1010],
+  );
+});
+
+test("ropeLayout anchors sit on the rope path and inside its height", () => {
+  const r = ropeLayout(6);
+  assert.ok(r.path.startsWith("M0,"));
+  for (const a of r.anchors) {
+    assert.ok(r.path.includes(` ${a.x},${a.y}`), `anchor ${a.x},${a.y} is not a point of the path`);
+    assert.ok(a.y >= 0 && a.y <= r.height);
+  }
+  // heights differ, so the cards hang at different levels
+  assert.ok(new Set(r.anchors.map((a) => a.y)).size > 1);
+});
+
+test("ropeLayout is deterministic", () => {
+  assert.deepEqual(ropeLayout(4), ropeLayout(4));
+});
