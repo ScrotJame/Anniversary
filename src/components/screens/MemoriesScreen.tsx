@@ -10,14 +10,15 @@ export default function MemoriesScreen({
   onNext,
 }: {
   photos: string[];
-  letter: string[];
+  /** null for a guest: just the photo strip. */
+  letter: string[] | null;
   onNext: () => void;
 }) {
   return (
     <Screen>
       <ScriptTitle>Memories Made With You</ScriptTitle>
 
-      <div className="mt-10 grid w-full gap-8 md:grid-cols-[auto_1fr] md:items-start">
+      <div className={`mt-10 grid w-full gap-8 ${letter ? "md:grid-cols-[auto_1fr] md:items-start" : "justify-items-center"}`}>
         {/* photobooth strip */}
         <motion.div
           initial={{ opacity: 0, x: -30 }}
@@ -37,17 +38,19 @@ export default function MemoriesScreen({
         </motion.div>
 
         {/* letter on paper */}
-        <motion.article
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.35, duration: 0.6 }}
-          className="relative rounded-sm bg-paper px-6 py-8 text-[15px] leading-relaxed text-wine-deep shadow-2xl shadow-black/40 sm:px-10"
-        >
-          <span className="absolute -top-4 right-6 text-3xl" aria-hidden>
-            💌
-          </span>
-          <Paragraphs items={letter} />
-        </motion.article>
+        {letter && (
+          <motion.article
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.35, duration: 0.6 }}
+            className="relative rounded-sm bg-paper px-6 py-8 text-[15px] leading-relaxed text-wine-deep shadow-2xl shadow-black/40 sm:px-10"
+          >
+            <span className="absolute -top-4 right-6 text-3xl" aria-hidden>
+              💌
+            </span>
+            <Paragraphs items={letter} />
+          </motion.article>
+        )}
       </div>
 
       <NextButton onClick={onNext} />

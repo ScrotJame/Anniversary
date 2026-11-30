@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   EnvelopeBack,
   EnvelopeFlapFront,
@@ -11,13 +11,17 @@ import {
 } from "@/components/decor/EnvelopeArt";
 import { HeartBurst } from "@/components/decor/HeartBurst";
 import { useMusic } from "@/components/music/MusicProvider";
+import { PinLock } from "@/components/PinLock";
 import { TooEarlyError, WrongPasswordError } from "@/lib/unseal";
+import { forgetCode, lockAction, readRemembered, recordWrongCode, rememberCode } from "@/lib/remember";
 import { Screen, ScriptTitle } from "./Screen";
 
 const faceStyle = { backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" } as const;
 const CARD_SRC = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/letter.svg`;
 
 /** Timeline after the tap, in ms. */
+const UNLOCK_HOLD = 600; // right code: the lock glows gold before it lifts off
+const WRONG_HOLD = 900; // wrong code: the envelope shakes, then opens in guest mode
 const BURST_AT = 550; // flap is mostly open, letter is rising
 const CARD_AT = 1600; // envelope gives way to the card
 const LEAVE_AT = 4600; // card has been readable for ~2.5s → next screen (Screen fades out)
@@ -26,7 +30,9 @@ type Stage = "closed" | "opening" | "card";
 
 /**
  * Locked envelope. Tapping it always starts the music; before unlockAt it only shows a countdown,
- * after that it asks for the password (if any). A wrong password leaves the visitor as a guest.
+ * after that it asks for the 4-digit code (if any). A wrong code opens it straight away as a guest visit:
+ * the same screens with sample photos and no letters. The device remembers the outcome (lib/remember):
+ * a right code opens by itself next time, and after MAX_TRIES wrong ones it only gets the guest visit.
  */
 export type EnvelopeLock = {
   /** Date lock; null when only the password is left. */
@@ -34,9 +40,11 @@ export type EnvelopeLock = {
   needsPassword: boolean;
   /** Decrypts the letters and photos; throws TooEarlyError or WrongPasswordError. */
   unseal: (password?: string) => Promise<void>;
+  /** Carry on without the code. */
+  enterAsGuest: () => void;
 };
 
-type Notice = "locked" | "password" | "unsealing" | "guest" | "error" | null;
+type Notice = "locked" | "password" | "unsealing" | "wrong" | "error" | null;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -66,6 +74,9 @@ export default function EnvelopeScreen({
   const [notice, setNotice] = useState<Notice>(null);
   const [wiggle, setWiggle] = useState(false);
   const [password, setPassword] = useState("");
+  /** The code lock sits on the envelope; `unlocked` once the right code is in. */
+  const [lockShown, setLockShown] = useState(false);
+  const [unlocked, setUnlocked] = useState(false);
   const passwordRef = useRef<HTMLInputElement>(null);
   const [now, setNow] = useState(() => Date.now());
   const counting = notice === "locked";
@@ -120,26 +131,63 @@ export default function EnvelopeScreen({
     if (!reduce) setWiggle(true);
   };
 
-  const tryUnseal = async (pw?: string) => {
+  /** `saved`: the code this device remembered, tried without showing the lock. */
+  const tryUnseal = async (pw?: string, saved = false) => {
     if (!lock) return;
     setNotice("unsealing");
     try {
       await lock.unseal(pw);
     } catch (err) {
       if (err instanceof TooEarlyError) deny();
-      else if (err instanceof WrongPasswordError) setNotice("guest");
-      else {
+      else if (err instanceof WrongPasswordError && saved) {
+        // the password was changed since: ask again, this doesn't cost a try
+        forgetCode();
+        askPassword();
+      } else if (err instanceof WrongPasswordError) {
+        // no retry on the spot: a wrong code gets the guest visit (and uses up one of this device's tries)
+        recordWrongCode();
+        setNotice("wrong");
+        if (!reduce) setWiggle(true);
+        timers.current.push(window.setTimeout(enterAsGuest, reduce ? 0 : WRONG_HOLD));
+      } else {
         console.error(err);
+        setPassword("");
         setNotice("error");
       }
       return;
     }
+    if (pw !== undefined) rememberCode(pw);
+    if (pw === undefined || saved) {
+      setNotice(null);
+      playOpening();
+      return;
+    }
+    setUnlocked(true); // notice stays "unsealing" so the "opened" line shows under the lock
+    timers.current.push(
+      window.setTimeout(() => {
+        setNotice(null);
+        setLockShown(false);
+        playOpening();
+      }, reduce ? 0 : UNLOCK_HOLD),
+    );
+  };
+
+  const askPassword = () => {
+    setPassword("");
+    setLockShown(true);
+    setNotice("password");
+  };
+
+  const enterAsGuest = () => {
+    if (!lock) return;
     setNotice(null);
+    setLockShown(false);
+    lock.enterAsGuest();
     playOpening();
   };
 
   const handleOpen = () => {
-    if (open || notice === "unsealing") return;
+    if (open || notice === "unsealing" || notice === "wrong") return;
     if (!started) start(); // the tap is the user gesture browsers require before audio can play
 
     if (!lock) {
@@ -151,11 +199,15 @@ export default function EnvelopeScreen({
       return;
     }
     if (lock.needsPassword) {
-      if (notice !== "password") {
-        setPassword("");
-        setNotice("password");
+      if (lockShown) {
+        passwordRef.current?.focus();
+        return;
       }
-      passwordRef.current?.focus();
+      const remembered = readRemembered();
+      const action = lockAction(remembered);
+      if (action === "auto" && remembered.code) void tryUnseal(remembered.code, true);
+      else if (action === "guest") enterAsGuest();
+      else askPassword();
       return;
     }
     void tryUnseal();
@@ -170,14 +222,17 @@ export default function EnvelopeScreen({
           animate={stage === "card" ? { opacity: 0, scale: 0.9 } : { opacity: 1, scale: 1 }}
           transition={{ duration: 0.35, ease: "easeOut" }}
         >
+          <div
+            onAnimationEnd={() => setWiggle(false)}
+            className={`relative ${open ? "" : wiggle ? "animate-wiggle" : lockShown ? "" : "animate-breathe"}`}
+          >
           <button
             ref={envelopeRef}
             type="button"
             onClick={handleOpen}
-            onAnimationEnd={() => setWiggle(false)}
             disabled={open}
             aria-label="Mở phong thư"
-            className={`relative block aspect-[699.86/513.27] w-[min(86vw,360px)] sm:w-[min(460px,72vh)] lg:w-[min(540px,72vh)] [perspective:900px] ${open ? "" : wiggle ? "animate-wiggle" : "animate-breathe"}`}
+            className="relative block aspect-[699.86/513.27] w-[min(86vw,360px)] sm:w-[min(460px,72vh)] lg:w-[min(540px,72vh)] [perspective:900px]"
           >
             {/* inside of the envelope */}
             <EnvelopeBack className="absolute inset-0 size-full drop-shadow-[0_18px_28px_rgb(0_0_0/0.5)]" />
@@ -212,6 +267,36 @@ export default function EnvelopeScreen({
               <WaxSeal className="size-full" />
             </motion.div>
           </button>
+
+          {/* code lock over the seal (a sibling: controls can't live inside the button) */}
+          <AnimatePresence>
+            {lockShown && (
+              <motion.div
+                className="@container pointer-events-none absolute inset-0 z-50 grid place-items-center"
+                initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.7 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 1.08, y: -16 }}
+                transition={{ type: "spring", stiffness: 320, damping: 24 }}
+              >
+                <div className="pointer-events-auto">
+                  <PinLock
+                    id="envelope-password"
+                    ref={passwordRef}
+                    value={password}
+                    disabled={notice === "unsealing" || notice === "wrong" || unlocked}
+                    invalid={notice === "wrong"}
+                    unlocked={unlocked}
+                    onChange={(pin) => {
+                      setPassword(pin);
+                      if (notice === "error") setNotice("password");
+                    }}
+                    onComplete={(pin) => void tryUnseal(pin)}
+                  />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          </div>
         </motion.div>
 
         {/* anniversary card (tap to skip ahead) */}
@@ -261,46 +346,21 @@ export default function EnvelopeScreen({
               <p className="mt-3 text-xs text-cream/65 italic sm:text-sm">Trong lúc chờ thì nghe nhạc nhé ♪</p>
             </>
           )}
-          {notice === "password" && (
-            <form
-              className="flex flex-col items-center gap-3"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void tryUnseal(password);
-              }}
-            >
-              <label htmlFor="envelope-password" className="text-base sm:text-lg">
-                Nhập mật khẩu để mở thư 💌
-              </label>
-              <div className="flex gap-2">
-                <input
-                  id="envelope-password"
-                  ref={passwordRef}
-                  type="password"
-                  autoFocus
-                  autoComplete="off"
-                  autoCapitalize="none"
-                  enterKeyHint="go"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-52 rounded-full bg-paper/95 px-4 py-2 font-sans text-base text-black shadow-md outline-none focus:ring-2 focus:ring-cream"
-                />
-                <button type="submit" className="btn">
-                  Mở
-                </button>
-              </div>
-            </form>
+          {lockShown && notice !== "locked" && (
+            <label htmlFor="envelope-password" className="block text-base sm:text-lg">
+              {notice === "wrong"
+                ? "Mật mã chưa đúng, mời bạn vào xem nhé ♪"
+                : notice === "error"
+                  ? "Chưa mở được thư, kiểm tra mạng rồi nhập lại nhé"
+                  : unlocked
+                    ? "Mở rồi nè 💖"
+                    : notice === "unsealing"
+                      ? "Đang mở khóa…"
+                      : "Nhập mật mã để mở thư 💌"}
+            </label>
           )}
-          {notice === "unsealing" && <p className="text-sm italic sm:text-base">Đang mở thư…</p>}
-          {notice === "guest" && (
-            <>
-              <p className="text-base sm:text-lg">Chào bạn 👋</p>
-              <p className="mt-1 text-sm text-cream/80 italic sm:text-base">
-                Lá thư này dành cho một người đặc biệt. Mời bạn ở lại nghe nhạc nhé ♪
-              </p>
-            </>
-          )}
-          {notice === "error" && (
+          {!lockShown && notice === "unsealing" && <p className="text-sm italic sm:text-base">Đang mở thư…</p>}
+          {!lockShown && notice === "error" && (
             <p className="text-sm italic sm:text-base">Chưa mở được thư, kiểm tra mạng rồi chạm lại nhé</p>
           )}
         </motion.div>

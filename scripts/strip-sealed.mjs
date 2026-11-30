@@ -21,7 +21,7 @@ function fail(message) {
   process.exit(1);
 }
 
-const keyFile = state.unlockAt ? "key.age" : "key.bin";
+const keyFile = state.unlockAt ? "key.age" : "key.enc";
 if (!fs.existsSync(path.join(OUT, "sealed", keyFile))) fail(`locked build but out/sealed/${keyFile} is missing`);
 
 for (const rel of state.strip) fs.rmSync(path.join(OUT, rel), { recursive: true, force: true });

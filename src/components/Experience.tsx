@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { AnimatePresence } from "motion/react";
 import type { Content, GiftId, ScreenId } from "@/lib/types";
+import { nextGift } from "@/lib/gifts";
 import { unlockTime } from "@/lib/seal";
 import { unseal } from "@/lib/unseal";
 import { MusicProvider } from "./music/MusicProvider";
@@ -34,6 +35,8 @@ export default function Experience({ content: initial }: { content: Content }) {
   const [content, setContent] = useState(initial);
   const [screen, setScreen] = useState<ScreenId>("envelope");
   const [opened, setOpened] = useState<ReadonlySet<GiftId>>(new Set());
+  // Wrong code, carried on anyway: sample photos, no letters. The lock stays, so the envelope asks again.
+  const [guest, setGuest] = useState(false);
 
   const go = (next: ScreenId) => {
     setScreen(next);
@@ -41,9 +44,27 @@ export default function Experience({ content: initial }: { content: Content }) {
   };
   const backToGifts = () => go("gifts");
 
+  /** A guest has no flower letter, so the bouquet has nothing to show and only counts as opened. */
+  const hasScreen = (gift: GiftId) => gift !== "flowers" || !guest;
+
+  /** Opens `gift`, passing over gifts with no screen (marked opened) to the next one, or the shop. */
   const openGift = (gift: GiftId) => {
-    setOpened((prev) => new Set(prev).add(gift));
-    go(GIFT_TARGET[gift]);
+    const seen = new Set(opened);
+    let target: GiftId | null = gift;
+    while (target && !hasScreen(target)) {
+      seen.add(target);
+      target = nextGift(target, seen);
+    }
+    if (target) seen.add(target);
+    setOpened(seen);
+    go(target ? GIFT_TARGET[target] : "gifts");
+  };
+
+  /** "Tiếp" on a gift's last screen: straight on to the next unopened gift, or back to the shop. */
+  const finishGift = (gift: GiftId) => {
+    const next = nextGift(gift, opened);
+    if (next) openGift(next);
+    else backToGifts();
   };
 
   const restart = () => {
@@ -51,7 +72,9 @@ export default function Experience({ content: initial }: { content: Content }) {
     go("envelope");
   };
 
-  const { photos, letters, settings } = content;
+  const { settings } = content;
+  const photos = guest ? content.guestPhotos : content.photos;
+  const letters = guest ? null : content.letters;
 
   const lockInfo = content.lock;
   const unsealContent = useCallback(
@@ -59,13 +82,19 @@ export default function Experience({ content: initial }: { content: Content }) {
       if (!lockInfo) return;
       const revealed = await unseal(BASE, lockInfo, password);
       setContent((prev) => ({ ...prev, ...revealed, lock: null }));
+      setGuest(false);
     },
     [lockInfo],
   );
   const lock = useMemo<EnvelopeLock | null>(
     () =>
       lockInfo
-        ? { unlockAt: unlockTime(lockInfo.unlockAt), needsPassword: lockInfo.password, unseal: unsealContent }
+        ? {
+            unlockAt: unlockTime(lockInfo.unlockAt),
+            needsPassword: lockInfo.password,
+            unseal: unsealContent,
+            enterAsGuest: () => setGuest(true),
+          }
         : null,
     [lockInfo, unsealContent],
   );
@@ -98,17 +127,17 @@ export default function Experience({ content: initial }: { content: Content }) {
           <PolaroidScreen
             key="polaroid"
             photos={photos.polaroid}
-            letter={letters.polaroid}
+            letter={letters?.polaroid ?? null}
             onNext={() => go("collage")}
             onBack={backToGifts}
           />
         )}
-        {screen === "collage" && <CollageScreen key="collage" photos={photos.collage} onNext={backToGifts} />}
+        {screen === "collage" && <CollageScreen key="collage" photos={photos.collage} onNext={() => finishGift("bear")} />}
         {screen === "memories" && (
-          <MemoriesScreen key="memories" photos={photos.memories} letter={letters.memories} onNext={backToGifts} />
+          <MemoriesScreen key="memories" photos={photos.memories} letter={letters?.memories ?? null} onNext={() => finishGift("letter")} />
         )}
-        {screen === "flowers" && (
-          <FlowerLetterScreen key="flowers" letter={letters.flowers} onNext={backToGifts} />
+        {screen === "flowers" && letters && (
+          <FlowerLetterScreen key="flowers" letter={letters.flowers} onNext={() => finishGift("flowers")} />
         )}
         {screen === "finale" && (
           <FinaleScreen

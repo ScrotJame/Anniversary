@@ -3,7 +3,7 @@ import path from "node:path";
 import type { Content, ScreenId, Settings, Song } from "./types";
 // explicit .ts extensions: scripts/seal-content.mts imports this file with plain Node
 import { isBackground, pickBackground } from "./background.ts";
-import { lockFor } from "./seal.ts";
+import { PHOTO_FOLDERS, lockFor } from "./seal.ts";
 
 /**
  * Reads everything under public/content/ at build time (and on every request in dev).
@@ -59,6 +59,21 @@ function images(folder: string): string[] {
   const files = listFiles(folder, IMAGE_EXT).filter((name) => !isBackground(name));
   const real = files.filter((name) => !SAMPLE.test(name));
   return (real.length > 0 ? real : files).map((name) => toUrl(folder, name));
+}
+
+const NO_PHOTOS: Content["photos"] = { polaroid: [], memories: [], collage: [], finale: [] };
+
+/** Placeholder art only, for guests of a locked build. A folder with none borrows every other folder's. */
+function guestPhotos(): Content["photos"] {
+  const found = { ...NO_PHOTOS };
+  for (const folder of PHOTO_FOLDERS) {
+    found[folder] = listFiles(folder, IMAGE_EXT)
+      .filter((name) => SAMPLE.test(name) && !isBackground(name))
+      .map((name) => toUrl(folder, name));
+  }
+  const all = PHOTO_FOLDERS.flatMap((folder) => found[folder]);
+  for (const folder of PHOTO_FOLDERS) if (found[folder].length === 0) found[folder] = all;
+  return found;
 }
 
 const SCREENS: ScreenId[] = ["envelope", "gifts", "polaroid", "collage", "memories", "flowers", "finale"];
@@ -130,13 +145,15 @@ function settings(): Settings {
  */
 export function loadContent({ reveal = false }: { reveal?: boolean } = {}): Content {
   const s = settings();
-  const lock = reveal ? null : lockFor(s.unlockAt, Boolean(process.env.UNLOCK_PASS));
+  // `next dev` skips the date lock (predev seals with --dev to match); the password still applies.
+  const unlockAt = process.env.NODE_ENV === "development" ? null : s.unlockAt;
+  const lock = reveal ? null : lockFor(unlockAt, Boolean(process.env.UNLOCK_PASS));
   const sealed = lock !== null;
   return {
     settings: s,
     songs: songs(),
     photos: sealed
-      ? { polaroid: [], memories: [], collage: [], finale: [] }
+      ? NO_PHOTOS
       : {
           polaroid: images("polaroid"),
           memories: images("memories"),
@@ -151,6 +168,7 @@ export function loadContent({ reveal = false }: { reveal?: boolean } = {}): Cont
           flowers: letter("flowers"),
         },
     backgrounds: backgrounds(),
+    guestPhotos: sealed ? guestPhotos() : NO_PHOTOS,
     lock,
   };
 }

@@ -6,8 +6,10 @@ import { FallingPetals } from "@/components/decor/Ambient";
 import { useMusic } from "@/components/music/MusicProvider";
 import { NextButton, Paragraphs, Screen } from "./Screen";
 
+/** Not shown to guests: without the letter the bouquet is skipped (see Experience). */
 export default function FlowerLetterScreen({ letter, onNext }: { letter: string[]; onNext: () => void }) {
   const { playing } = useMusic();
+  const spin = `animate-spin-slow drop-shadow-[0_10px_14px_rgb(0_0_0/0.45)] ${playing ? "" : "[animation-play-state:paused]"}`;
 
   return (
     <Screen>
@@ -40,11 +42,7 @@ export default function FlowerLetterScreen({ letter, onNext }: { letter: string[
           transition={{ delay: 0.7 }}
           className="absolute -right-2 bottom-2 sm:-right-10"
         >
-          <Vinyl
-            className={`size-28 animate-spin-slow drop-shadow-[0_10px_14px_rgb(0_0_0/0.45)] sm:size-36 ${
-              playing ? "" : "[animation-play-state:paused]"
-            }`}
-          />
+          <Vinyl className={`size-28 sm:size-36 ${spin}`} />
         </motion.div>
       </motion.div>
 

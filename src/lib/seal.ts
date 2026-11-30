@@ -21,9 +21,9 @@ export const SEALED_DIR = "sealed";
 /** The (password-wrapped) AES key, tlock-encrypted (age armor) — when date-locked. */
 export const TLOCK_KEY_FILE = "key.age";
 /** The password-wrapped AES key — when only password-locked. */
-export const KEY_FILE = "key.bin";
+export const KEY_FILE = "key.enc";
 /** AES-GCM encrypted JSON of {@link SealedBundle}. */
-export const BUNDLE_FILE = "bundle.bin";
+export const BUNDLE_FILE = "bundle.enc";
 
 export type PhotoFolder = keyof Content["photos"];
 export const PHOTO_FOLDERS: PhotoFolder[] = ["polaroid", "memories", "collage", "finale"];

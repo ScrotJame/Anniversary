@@ -9,6 +9,8 @@ Một website nhỏ làm quà kỷ niệm 1 năm yêu nhau: một câu chuyện 
    - **Thư tay**: lá thư kèm một dải ảnh kỷ niệm.
    - **Gấu bông**: ảnh polaroid kèm lời nhắn, sau đó là một bức tường ảnh rải rác.
    - **Bó hoa**: một lá thư cùng hoa và cánh hoa rơi.
+
+   Mở món nào trước cũng được. Xem xong một món, bấm **Tiếp** sẽ sang thẳng món chưa xem kế tiếp theo vòng gấu → hoa → thư → gấu. Khi đã xem hết thì quay về tiệm.
 3. **Món quà cuối** (mở sau khi đã xem đủ ba món): một trái tim 3D đang xoay. Phải chạm liên tục 10 lần, nếu ngừng quá 2 giây thì phải chạm lại từ đầu. Khi đủ, trái tim vỡ tung thành hàng chục trái tim nhỏ. Sau đó là mưa tim nhiều màu, ảnh polaroid vừa rơi vừa lật 3D, rồi hiện lời chúc và số ngày bên nhau.
 
 Trình phát nhạc ở góc màn hình có playlist, chuyển bài và chỉnh âm lượng (âm lượng được nhớ cho lần sau).
@@ -92,12 +94,16 @@ Trong `settings.json`, đặt `"unlockAt": "2026-12-02T00:00:00+07:00"` (ngày g
 
 ### Mật khẩu: `UNLOCK_PASS`
 
-Đặt mật khẩu thì sau ngày mở thư, chạm phong thư sẽ hiện ô nhập mật khẩu. Nhập đúng thì mở thư. Nhập gì khác thì chỉ hiện lời chào và được nghe nhạc (chế độ khách). Không phân biệt hoa/thường, không tính khoảng trắng ở đầu và cuối, nhưng có phân biệt dấu (`hồng` khác `hong`).
+Mật khẩu là **mật mã 4 chữ số** (ví dụ `2112`); đặt khác đi thì build báo lỗi. Sau ngày mở thư, chạm phong thư sẽ hiện ổ khóa 4 ô số ngay trên phong thư. Nhập đủ 4 số là thử ngay:
+
+- Đúng: mở thư như bình thường. Máy đó **nhớ mật mã**, lần sau chạm phong thư là tự mở, không hỏi lại (nếu đổi `UNLOCK_PASS` thì mã đã nhớ hết hiệu lực và trang hỏi lại).
+- Sai: phong thư lắc nhẹ rồi mở luôn ở chế độ khách, không cho nhập lại. Khách vẫn đi hết các màn (quà, polaroid, kỷ niệm, kết) nhưng chỉ thấy ảnh mẫu (`*-mau.*`) và không có thư nào. Bó hoa chỉ có thư nên khách chạm vào sẽ được tính là đã mở và chuyển luôn sang món kế tiếp. Quay về phong thư (hoặc tải lại trang) thì được nhập lại, **tối đa 3 lần trên mỗi máy**. Sai đủ 3 lần thì máy đó chỉ còn vào được chế độ khách, không hiện ổ khóa nữa.
+- Việc ghi nhớ nằm trong `localStorage` của từng trình duyệt (`src/lib/remember.ts`), vì GitHub Pages không có server để nhớ IP hay số lần thử. Mở tab ẩn danh, đổi trình duyệt hoặc xoá dữ liệu trang là được thử lại từ đầu; muốn mở khoá lại cho một máy đã bị khoá thì xoá dữ liệu trang đó trong cài đặt trình duyệt.
 
 - Mật khẩu **không bao giờ để trong repo**. Trên GitHub: Settings → Secrets and variables → Actions → New repository secret, tên `UNLOCK_PASS`. Trên máy: tạo file `.env.local` có dòng `UNLOCK_PASS=...` (file này đã bị `.gitignore` chặn).
 - Mật khẩu là lớp khoá thứ hai: thư được mã hoá bằng khoá suy ra từ mật khẩu, rồi mới khoá theo ngày. Nó vẫn có tác dụng sau `unlockAt`.
 - Chưa đặt `UNLOCK_PASS` thì CI vẫn deploy (chỉ khoá theo ngày) và hiện cảnh báo.
-- Không có server giới hạn số lần thử, nên mật khẩu quá đơn giản có thể bị dò ra bởi người rành máy tính.
+- Không có server giới hạn số lần thử. Mật mã 4 số chỉ có 10.000 khả năng, nên người rành máy tính có thể dò ra trong vòng vài giờ. Nó đủ để giữ thư khỏi khách xem, chứ không phải khoá chắc chắn.
 
 Lưu ý chung:
 

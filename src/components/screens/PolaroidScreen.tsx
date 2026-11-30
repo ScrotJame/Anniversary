@@ -15,7 +15,8 @@ export default function PolaroidScreen({
   onBack,
 }: {
   photos: string[];
-  letter: string[];
+  /** null for a guest: no letter. */
+  letter: string[] | null;
   onNext: () => void;
   onBack: () => void;
 }) {
@@ -48,7 +49,9 @@ export default function PolaroidScreen({
       </div>
 
       <ScriptTitle className="mt-4 text-3xl sm:text-4xl">Happy Monthsary, Love ♡</ScriptTitle>
-      <Paragraphs items={letter} className="mt-6 max-w-xl text-center text-[15px] leading-relaxed text-cream/90" />
+      {letter && (
+        <Paragraphs items={letter} className="mt-6 max-w-xl text-center text-[15px] leading-relaxed text-cream/90" />
+      )}
 
       <NextButton onClick={onNext} />
     </Screen>

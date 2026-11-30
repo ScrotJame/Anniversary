@@ -3,9 +3,9 @@
 // Runs after sync-private-content before `npm run dev` / `npm run build`; the date lock needs network (drand).
 //
 //   public/sealed/key.age     content key (password-wrapped if UNLOCK_PASS), tlock-encrypted to unlockAt
-//   public/sealed/key.bin     …or, with no date lock left, just the password-wrapped key
-//   public/sealed/bundle.bin  letters + photo list, AES-GCM
-//   public/sealed/<hex>.bin   each photo, AES-GCM
+//   public/sealed/key.enc     …or, with no date lock left, just the password-wrapped key
+//   public/sealed/bundle.enc  letters + photo list, AES-GCM
+//   public/sealed/<hex>.enc   each photo, AES-GCM
 //
 // It also records which plaintext files the build must drop from out/ (scripts/strip-sealed.mjs).
 // With neither lock, it removes public/sealed/ and the build is a normal one.
@@ -54,13 +54,21 @@ const urlToRel = (url: string) => decodeURIComponent(url.replace(/^\//, ""));
 fs.rmSync(OUT_DIR, { recursive: true, force: true });
 
 const content = loadContent({ reveal: true });
-const password = process.env.UNLOCK_PASS ?? "";
-const lock = lockFor(content.settings.unlockAt, password !== "");
+const password = (process.env.UNLOCK_PASS ?? "").trim();
+// The envelope asks for a 4-digit code (src/components/PinInput.tsx): anything else could never be typed in.
+if (password !== "" && !/^\d{4}$/.test(password)) {
+  console.error("[seal-content] UNLOCK_PASS must be exactly 4 digits, e.g. 2112");
+  process.exit(1);
+}
+// --dev (npm run dev): no date lock, so the envelope opens right away; the password still applies.
+const dev = process.argv.includes("--dev");
+const lock = lockFor(dev ? null : content.settings.unlockAt, password !== "");
 
 if (!lock) {
   writeState({ sealed: false });
   const { unlockAt } = content.settings;
-  console.log(`[seal-content] not locked${unlockAt ? ` (unlockAt ${unlockAt} has passed)` : ""}, no UNLOCK_PASS`);
+  const why = dev ? " (dev: date lock off)" : unlockAt ? ` (unlockAt ${unlockAt} has passed)` : "";
+  console.log(`[seal-content] not locked${why}, no UNLOCK_PASS`);
   process.exit(0);
 }
 
@@ -74,7 +82,7 @@ for (const folder of PHOTO_FOLDERS) {
   photos[folder] = [];
   for (const url of content.photos[folder]) {
     const rel = urlToRel(url);
-    const file = `${randomBytes(12).toString("hex")}.bin`;
+    const file = `${randomBytes(12).toString("hex")}.enc`;
     const bytes = new Uint8Array(fs.readFileSync(path.join(PUBLIC, rel)));
     fs.writeFileSync(path.join(OUT_DIR, file), await encryptBytes(key, bytes));
     photos[folder].push({ file, type: MIME[path.extname(rel).toLowerCase()] ?? "application/octet-stream" });

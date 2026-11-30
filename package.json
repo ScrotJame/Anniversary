@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "predev": "node scripts/sync-private-content.mjs && node --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/seal-content.mts",
+    "predev": "node scripts/sync-private-content.mjs && node --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/seal-content.mts --dev",
     "dev": "next dev",
     "prebuild": "node scripts/sync-private-content.mjs && node --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/seal-content.mts",
     "build": "next build",
