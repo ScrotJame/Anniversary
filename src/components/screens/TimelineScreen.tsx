@@ -22,8 +22,10 @@ export default function TimelineScreen({
   onNext: () => void;
 }) {
   const reduce = useReducedMotion() ?? false;
-  const layout = ropeLayout(entries.length);
   const scroller = useRef<HTMLDivElement>(null);
+  /** Visible width of the rope area: the rope always reaches both edges of the screen. */
+  const [screenWidth, setScreenWidth] = useState(0);
+  const layout = ropeLayout(entries.length, screenWidth);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [overflowing, setOverflowing] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -33,7 +35,10 @@ export default function TimelineScreen({
     const el = scroller.current;
     if (!el) return;
     // Wider than the screen: show the swipe hint (until the first scroll) and turn the mouse wheel sideways.
-    const measure = new ResizeObserver(() => setOverflowing(el.scrollWidth > el.clientWidth + 1));
+    const measure = new ResizeObserver(() => {
+      setScreenWidth(el.clientWidth);
+      setOverflowing(el.scrollWidth > el.clientWidth + 1);
+    });
     measure.observe(el);
     const onScroll = () => setScrolled(true);
     const onWheel = (e: WheelEvent) => {

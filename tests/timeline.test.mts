@@ -122,6 +122,27 @@ test("ropeLayout puts two fairy-light bulbs on every stretch of rope, clear of t
   );
 });
 
+test("ropeLayout stretches the rope to a wider screen and keeps the cards centred", () => {
+  const r = ropeLayout(4, 1440);
+  const content = 2 * ROPE.margin + 3 * ROPE.spacing; // 920
+  assert.equal(r.width, 1440);
+  assert.ok(r.path.startsWith("M0,"));
+  assert.ok(r.path.endsWith(` 1440,${r.path.split(",").at(-1)}`));
+  assert.equal(r.anchors[0].x, (1440 - content) / 2 + ROPE.margin);
+  assert.equal(r.anchors[0].x + r.anchors[3].x, 1440); // symmetric
+  // a narrower screen changes nothing: the rope scrolls instead
+  assert.deepEqual(ropeLayout(4, 390), ropeLayout(4));
+});
+
+test("ropeLayout keeps bulbs evenly spread on the long end stretches", () => {
+  const r = ropeLayout(2, 1600);
+  const xs = r.bulbs.map((b) => b.x);
+  // never a long dark stretch: the widest gap is the one a peg sits in (about two bulb gaps)
+  for (let i = 1; i < xs.length; i++) assert.ok(xs[i] - xs[i - 1] <= 160, `gap ${xs[i - 1]} → ${xs[i]} too wide`);
+  for (const b of r.bulbs) for (const a of r.anchors) assert.ok(Math.abs(b.x - a.x) >= 30);
+  assert.ok(xs[0] < 120 && xs.at(-1)! > 1600 - 120, "bulbs reach out towards both edges");
+});
+
 test("ropeLayout is deterministic", () => {
   assert.deepEqual(ropeLayout(4), ropeLayout(4));
 });

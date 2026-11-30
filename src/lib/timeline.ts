@@ -94,16 +94,22 @@ function bezier(p1: RopePoint, c1: RopePoint, c2: RopePoint, p2: RopePoint, t: n
   return { x: r1(at(p1.x, c1.x, c2.x, p2.x)), y: r1(at(p1.y, c1.y, c2.y, p2.y)) };
 }
 
+/** About this far apart, bulbs sit evenly along the rope: two between neighbouring pegs. */
+const BULB_GAP = ROPE.spacing / 3;
+
 /**
  * The wavy rope the cards hang from: one anchor (peg position) per card, and an SVG path through every
- * anchor (Catmull-Rom turned into cubic Béziers), running off both ends, with fairy-light bulbs a third
- * and two thirds of the way along each stretch. Deterministic, so server and client agree.
+ * anchor (Catmull-Rom turned into cubic Béziers), running off both ends, with fairy-light bulbs spread
+ * evenly along each stretch (at least two). With `minWidth` (the screen width) larger than the cards need,
+ * the rope stretches edge to edge and the cards stay centred. Deterministic, so server and client agree.
  */
-export function ropeLayout(count: number): RopeLayout {
+export function ropeLayout(count: number, minWidth = 0): RopeLayout {
   if (count <= 0) return { width: 0, height: ROPE.height, path: "", anchors: [], bulbs: [] };
-  const width = 2 * ROPE.margin + (count - 1) * ROPE.spacing;
+  const content = 2 * ROPE.margin + (count - 1) * ROPE.spacing;
+  const width = Math.max(content, Math.floor(minWidth));
+  const offset = (width - content) / 2;
   const anchors: RopePoint[] = Array.from({ length: count }, (_, i) => ({
-    x: ROPE.margin + i * ROPE.spacing,
+    x: r1(offset + ROPE.margin + i * ROPE.spacing),
     y: r1(ROPE.baseY + ROPE.amplitude * Math.sin(i * 2.1 + 0.8)),
   }));
   const points: RopePoint[] = [
@@ -121,7 +127,8 @@ export function ropeLayout(count: number): RopeLayout {
     const c1 = { x: r1(p1.x + (p2.x - p0.x) / 6), y: r1(p1.y + (p2.y - p0.y) / 6) };
     const c2 = { x: r1(p2.x - (p3.x - p1.x) / 6), y: r1(p2.y - (p3.y - p1.y) / 6) };
     path += ` C${c1.x},${c1.y} ${c2.x},${c2.y} ${p2.x},${p2.y}`;
-    bulbs.push(bezier(p1, c1, c2, p2, 1 / 3), bezier(p1, c1, c2, p2, 2 / 3));
+    const n = Math.max(2, Math.round((p2.x - p1.x) / BULB_GAP) - 1);
+    for (let k = 1; k <= n; k++) bulbs.push(bezier(p1, c1, c2, p2, k / (n + 1)));
   }
   return { width, height: ROPE.height, path, anchors, bulbs };
 }
