@@ -32,11 +32,11 @@ const photoSizes = new Set(
     .filter((rel) => !rel.startsWith("content/letters"))
     .map((rel) => fs.statSync(path.join(ROOT, "public", rel)).size),
 );
+// Every letter, including the per-milestone ones in letters/timeline/ (walk is hoisted, defined below).
 const lettersDir = path.join(ROOT, "public", "content", "letters");
 const snippets = fs.existsSync(lettersDir)
-  ? fs
-      .readdirSync(lettersDir)
-      .flatMap((f) => fs.readFileSync(path.join(lettersDir, f), "utf8").split(/\r?\n/))
+  ? [...walk(lettersDir)]
+      .flatMap((file) => fs.readFileSync(file, "utf8").split(/\r?\n/))
       .map((line) => line.trim().slice(0, 40))
       .filter((s) => s.length >= 20)
   : [];

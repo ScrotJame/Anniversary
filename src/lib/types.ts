@@ -21,6 +21,15 @@ export type Settings = {
   unlockAt: string | null;
 };
 
+/** One milestone on the timeline screen. Public: guests see it too; only its letter is sealed. */
+export type TimelineEntry = {
+  /** "YYYY-MM-DD" (shown as DD/MM/YYYY) or free text such as "Tết 2026"; "" shows no date. */
+  date: string;
+  title: string;
+  /** public/chibi-icon/NN-*.svg; null shows a heart instead. */
+  icon: string | null;
+};
+
 export type Content = {
   settings: Settings;
   songs: Song[];
@@ -30,11 +39,15 @@ export type Content = {
     collage: string[];
     finale: string[];
   };
+  /** public/content/timeline.json, in order. Empty: the timeline screen is skipped. */
+  timeline: TimelineEntry[];
   /** Each letter is a list of paragraphs. */
   letters: {
     polaroid: string[];
     memories: string[];
     flowers: string[];
+    /** One letter per timeline milestone, index-aligned with `timeline`; [] = that milestone has none. */
+    timeline: string[][];
   };
   /** Optional full-screen background per screen: public/content/<screen>/background.* */
   backgrounds: Partial<Record<ScreenId, string>>;
@@ -57,6 +70,7 @@ export type Lock = {
 
 export type ScreenId =
   | "envelope"
+  | "timeline"
   | "gifts"
   | "polaroid"
   | "collage"
