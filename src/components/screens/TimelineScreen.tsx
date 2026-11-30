@@ -5,6 +5,8 @@ import { motion, useReducedMotion } from "motion/react";
 import type { TimelineEntry } from "@/lib/types";
 import { ropeLayout } from "@/lib/timeline";
 import TimelineCard, { CARD_HEIGHT } from "@/components/decor/TimelineCard";
+import { FallingSnow } from "@/components/decor/Ambient";
+import { deviceHints, isLowEnd } from "@/lib/device";
 
 /** Extra room under the cards while a letter is open: the note's 40vh plus its thread and padding. */
 const NOTE_ROOM = "40vh + 2.5rem";
@@ -29,6 +31,8 @@ export default function TimelineScreen({
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [overflowing, setOverflowing] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  // This screen only ever renders in the browser (after the envelope), so reading navigator here is safe.
+  const [lowEnd] = useState(() => isLowEnd(deviceHints()));
   const canRead = letters !== null && letters.some((l) => l.length > 0);
 
   useEffect(() => {
@@ -74,7 +78,9 @@ export default function TimelineScreen({
     >
       {/* The shop sign in the background already reads as the title: keep this one for screen readers only. */}
       <h1 className="sr-only">Hành trình của chúng mình</h1>
-      <p className="mx-4 rounded-full bg-black/45 px-4 py-1.5 text-center text-sm text-cream italic backdrop-blur-sm">
+      {/* behind everything below: those are all positioned and come later */}
+      <FallingSnow count={lowEnd ? 16 : 36} />
+      <p className="relative mx-4 rounded-full bg-black/45 px-4 py-1.5 text-center text-sm text-cream italic backdrop-blur-sm">
         {canRead ? "Chạm vào từng tấm thẻ để đọc nhé ♡" : "Những ngày đáng nhớ của chúng mình ♡"}
         {overflowing && !scrolled && (
           <span className="ml-1 not-italic" aria-hidden>

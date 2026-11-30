@@ -93,6 +93,23 @@ body {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.4; }
 }
+/* Snow: falls with a slow sideways drift built into the same keyframes (one element per flake), transform
+   only so it runs on the compositor without repaints. Two mirrored variants instead of a CSS variable, which
+   would keep some browsers from compositing it. */
+@keyframes snow-l {
+  0% { transform: translate3d(0, -4vh, 0); }
+  25% { transform: translate3d(-16px, 23vh, 0); }
+  50% { transform: translate3d(0, 50vh, 0); }
+  75% { transform: translate3d(16px, 77vh, 0); }
+  100% { transform: translate3d(0, 104vh, 0); }
+}
+@keyframes snow-r {
+  0% { transform: translate3d(0, -4vh, 0); }
+  25% { transform: translate3d(16px, 23vh, 0); }
+  50% { transform: translate3d(0, 50vh, 0); }
+  75% { transform: translate3d(-16px, 77vh, 0); }
+  100% { transform: translate3d(0, 104vh, 0); }
+}
 /* Finale SVG fallback heart: turns left → right */
 @keyframes spin-y {
   to { transform: rotateY(360deg); }
@@ -105,8 +122,11 @@ body {
 .anim-tumble { animation: tumble linear infinite; transform-style: preserve-3d; }
 .animate-glow { animation: glow 2.6s ease-in-out infinite; }
 .anim-twinkle { animation: twinkle ease-in-out infinite; }
+/* timeline snow: duration and delay are set per flake (FallingSnow in Ambient.tsx) */
+.anim-snow-l { animation: snow-l linear infinite; }
+.anim-snow-r { animation: snow-r linear infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .anim-float, .anim-fall, .anim-sway, .anim-fall-tilt { display: none; }
+  .anim-float, .anim-fall, .anim-sway, .anim-fall-tilt, .anim-snow-l, .anim-snow-r { display: none; }
   .animate-spin-slow, .animate-breathe, .anim-spin-y, .anim-tumble, .animate-glow, .anim-twinkle { animation: none; }
 }
