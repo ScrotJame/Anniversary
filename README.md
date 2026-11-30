@@ -5,7 +5,7 @@ Một website nhỏ làm quà kỷ niệm 1 năm yêu nhau: một câu chuyện 
 ## Website làm gì
 
 1. **Phong thư trước cửa tiệm**: nền là một tiệm quà mùa đông. Chạm vào phong thư để mở. Thư bay lên, tim bung ra, hiện tấm thiệp kỷ niệm, rồi nhạc bắt đầu phát.
-2. **Hành trình**: vẫn trước cửa tiệm, các mốc kỷ niệm treo trên một sợi dây lượn sóng như ảnh kẹp trên dây phơi. Mỗi thẻ có một icon chibi, ngày và tiêu đề, vuốt ngang để xem hết. Người có mật mã chạm vào thẻ thì đọc được lá thư nhỏ của mốc đó, khách chỉ xem. Bấm **Vào gian hàng** để vào trong tiệm.
+2. **Hành trình**: vẫn trước cửa tiệm, các mốc kỷ niệm treo trên một sợi dây lượn sóng như ảnh kẹp trên dây phơi. Mỗi thẻ có một icon chibi, ngày và tiêu đề, vuốt ngang để xem hết. Chạm vào thẻ để đọc lá thư nhỏ của mốc đó: người có mật mã đọc thư thật, khách đọc thư trong `guest-letters.txt` (thẻ nào khách không có thư thì chỉ xem). Bấm **Vào gian hàng** để vào trong tiệm.
 3. **Bên trong tiệm**: ba món quà đặt trên kệ (thư tay, gấu bông, bó hoa). Mỗi món mở ra một màn riêng:
    - **Thư tay**: lá thư kèm một dải ảnh kỷ niệm.
    - **Gấu bông**: ảnh polaroid kèm lời nhắn, sau đó là một bức tường ảnh rải rác.
@@ -80,6 +80,7 @@ Thêm hoặc xoá file trong các thư mục dưới đây, không cần sửa c
 | `letters/polaroid.txt`, `memories.txt`, `flowers.txt` | văn bản | Nội dung thư; cách nhau 1 dòng trống là sang đoạn mới |
 | `timeline.json` | JSON | Màn Hành trình: `[{ "date": "2025-12-02", "title": "Ngày đầu tiên" }, …]` theo thứ tự hiển thị. `date` ghi `YYYY-MM-DD` thì hiện `02/12/2025`, ghi chữ khác (như `Tết 2026`) thì giữ nguyên. Không có file này thì bỏ qua màn |
 | `letters/timeline/01.txt`, `02.txt`, … | văn bản | Thư của từng mốc: số trong tên = thứ tự mốc trong `timeline.json`. Thiếu file thì mốc đó không có thư |
+| `guest-letters.txt` | văn bản | Thư cho **khách** (nhập sai mật mã), gom hết trong một file, chia phần bằng các dòng `[polaroid]`, `[memories]`, `[flowers]`, `[timeline 2]`… Hướng dẫn nằm ngay đầu file. File này **không mã hoá**, ai cũng đọc được |
 | `settings.json` | JSON | Tên hai người, ngày bắt đầu (`YYYY-MM-DD`), các tiêu đề, chữ trên thiệp, ngày mở thư (`unlockAt`) |
 
 - **Tên bài hát** lấy từ tên file: `01 - Perfect - Ed Sheeran.mp3` hiện là *Perfect · Ed Sheeran*. Nên dùng mp3 128–192 kbps, nhẹ hơn wav khoảng 10 lần.
@@ -95,18 +96,19 @@ Thêm hoặc xoá file trong các thư mục dưới đây, không cần sửa c
 
 Trong `settings.json`, đặt `"unlockAt": "2026-12-02T00:00:00+07:00"` (ngày giờ kèm múi giờ). Trước thời điểm đó web vẫn vào được và nghe nhạc được, nhưng chạm phong thư chỉ hiện đếm ngược. Đến giờ, chạm lại là thư tự mở, không cần deploy lại.
 
-Đây là khoá thật, không phải chỉ ẩn nút: lúc build, `scripts/seal-content.mts` mã hoá thư và ảnh bằng một khoá AES ngẫu nhiên, rồi khoá đó được mã hoá theo thời gian bằng [drand tlock](https://github.com/drand/tlock-js). Mạng drand chỉ công bố chìa giải mã đúng giờ đã hẹn, nên chỉnh giờ máy hay xem mã nguồn đều không đọc được. Sau khi build, `scripts/strip-sealed.mjs` xoá bản rõ khỏi `out/` và làm build thất bại nếu còn sót chữ trong thư hay ảnh.
+Đây là khoá thật, không phải chỉ ẩn nút: lúc build, `scripts/seal-content.mts` mã hoá ảnh và thư bằng hai khoá AES ngẫu nhiên (một cho ảnh, một cho thư), rồi cả hai khoá được mã hoá theo thời gian bằng [drand tlock](https://github.com/drand/tlock-js). Mạng drand chỉ công bố chìa giải mã đúng giờ đã hẹn, nên chỉnh giờ máy hay xem mã nguồn đều không đọc được. Sau khi build, `scripts/strip-sealed.mjs` xoá bản rõ khỏi `out/` và làm build thất bại nếu còn sót chữ trong thư hay ảnh.
 
 ### Mật khẩu: `UNLOCK_PASS`
 
 Mật khẩu là **mật mã 4 chữ số** (ví dụ `2112`); đặt khác đi thì build báo lỗi. Sau ngày mở thư, chạm phong thư sẽ hiện ổ khóa 4 ô số ngay trên phong thư. Nhập đủ 4 số là thử ngay:
 
 - Đúng: mở thư như bình thường. Máy đó **nhớ mật mã**, lần sau chạm phong thư là tự mở, không hỏi lại (nếu đổi `UNLOCK_PASS` thì mã đã nhớ hết hiệu lực và trang hỏi lại).
-- Sai: phong thư lắc nhẹ rồi mở luôn ở chế độ khách, không cho nhập lại. Khách vẫn đi hết các màn (quà, polaroid, kỷ niệm, kết) nhưng chỉ thấy ảnh mẫu (`*-mau.*`) và không có thư nào. Bó hoa chỉ có thư nên khách chạm vào sẽ được tính là đã mở và chuyển luôn sang món kế tiếp. Quay về phong thư (hoặc tải lại trang) thì được nhập lại, **tối đa 3 lần trên mỗi máy**. Sai đủ 3 lần thì máy đó chỉ còn vào được chế độ khách, không hiện ổ khóa nữa.
+- Sai: phong thư lắc nhẹ rồi mở luôn ở chế độ khách, không cho nhập lại. Khách vẫn đi hết các màn (quà, polaroid, kỷ niệm, kết) và thấy **ảnh thật** như người có mật mã, nhưng đọc thư trong `public/content/guest-letters.txt` thay cho thư thật. Nếu file đó không có phần `[flowers]` thì khách chạm bó hoa sẽ được tính là đã mở và chuyển luôn sang món kế tiếp. Ảnh mẫu (`*-mau.*`) chỉ hiện cho khách khi ảnh thật chưa giải mã xong hoặc giải mã lỗi. Quay về phong thư (hoặc tải lại trang) thì được nhập lại, **tối đa 3 lần trên mỗi máy**. Sai đủ 3 lần thì máy đó chỉ còn vào được chế độ khách, không hiện ổ khóa nữa.
 - Việc ghi nhớ nằm trong `localStorage` của từng trình duyệt (`src/lib/remember.ts`), vì GitHub Pages không có server để nhớ IP hay số lần thử. Mở tab ẩn danh, đổi trình duyệt hoặc xoá dữ liệu trang là được thử lại từ đầu; muốn mở khoá lại cho một máy đã bị khoá thì xoá dữ liệu trang đó trong cài đặt trình duyệt.
 
 - Mật khẩu **không bao giờ để trong repo**. Trên GitHub: Settings → Secrets and variables → Actions → New repository secret, tên `UNLOCK_PASS`. Trên máy: tạo file `.env.local` có dòng `UNLOCK_PASS=...` (file này đã bị `.gitignore` chặn).
-- Mật khẩu là lớp khoá thứ hai: thư được mã hoá bằng khoá suy ra từ mật khẩu, rồi mới khoá theo ngày. Nó vẫn có tác dụng sau `unlockAt`.
+- Mật khẩu là lớp khoá thứ hai, **chỉ cho thư**: khoá của thư được mã hoá bằng khoá suy ra từ mật khẩu, rồi mới khoá theo ngày. Nó vẫn có tác dụng sau `unlockAt`.
+- Ảnh chỉ bị khoá theo ngày, không cần mật khẩu. Nghĩa là **sau `unlockAt`, ai có đường link cũng xem được ảnh thật** (ở chế độ khách). Trước `unlockAt` thì không ai xem được.
 - Chưa đặt `UNLOCK_PASS` thì CI vẫn deploy (chỉ khoá theo ngày) và hiện cảnh báo.
 - Không có server giới hạn số lần thử. Mật mã 4 số chỉ có 10.000 khả năng, nên người rành máy tính có thể dò ra trong vòng vài giờ. Nó đủ để giữ thư khỏi khách xem, chứ không phải khoá chắc chắn.
 

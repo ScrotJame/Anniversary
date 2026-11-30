@@ -7,7 +7,9 @@ import {
   isSealed,
   lockFor,
   normalizePassword,
+  packKeys,
   unlockTime,
+  unpackKeys,
   unwrapKey,
   wrapKey,
 } from "../src/lib/seal.ts";
@@ -69,4 +71,15 @@ test("wrapKey/unwrapKey: the right password (loosely typed) opens it, anything e
   assert.deepEqual(await unwrapKey(wrapped, "  anh yêu em"), raw);
   await assert.rejects(unwrapKey(wrapped, "anh yeu em"));
   await assert.rejects(unwrapKey(wrapped, ""));
+});
+
+test("packKeys/unpackKeys: the photos key opens without the password, the letters key still needs it", async () => {
+  const photos = crypto.getRandomValues(new Uint8Array(32));
+  const letters = crypto.getRandomValues(new Uint8Array(32));
+  const packed = packKeys(photos, await wrapKey(letters, "2112"));
+  const out = unpackKeys(packed);
+  assert.deepEqual(out.photosKey, photos);
+  assert.deepEqual(await unwrapKey(out.lettersKey, "2112"), letters);
+  await assert.rejects(unwrapKey(out.lettersKey, "0000"));
+  assert.throws(() => packKeys(new Uint8Array(16), letters));
 });

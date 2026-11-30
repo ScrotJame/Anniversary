@@ -41,10 +41,13 @@ export default function GiftsScreen({
   opened,
   onOpenGift,
   onFinale,
+  instant = false,
 }: {
   opened: ReadonlySet<GiftId>;
   onOpenGift: (gift: GiftId) => void;
   onFinale: () => void;
+  /** Arriving under a flash of light (ScreenFlash): already there when it fades, no fade of its own. */
+  instant?: boolean;
 }) {
   const reduce = useReducedMotion();
   const allOpened = GIFTS.every((g) => opened.has(g.id));
@@ -52,7 +55,7 @@ export default function GiftsScreen({
   return (
     // Own full-screen layer (no Screen wrapper): Screen's slide transform would re-anchor `fixed`.
     <motion.section
-      initial={{ opacity: 0 }}
+      initial={instant ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.6, ease: "easeOut" }}

@@ -1,6 +1,8 @@
 [
-  { "date": "2025-12-02", "title": "Ngày đầu tiên" },
-  { "date": "2026-02-14", "title": "Valentine đầu tiên" },
+  { "date": "2025-11-08", "title": "Ngày sợi tơ duyên hồng đưa chúng ta đến với nhau"},
+  { "date": "2025-12-02", "title": "Ngày đầu gặp"},
+  { "date": "2025-12-25", "title": "Giáng sinh đầu tiên"},
+  { "date": "2026-02-14", "title": "Valentine đầu tiên"},
   { "date": "Tết 2026", "title": "Đón Tết cùng nhau" },
-  { "date": "2026-12-02", "title": "Tròn một năm" }
+  { "date": "2026-12-02", "title": "Tròn một năm", "description": "Kỷ niệm một năm yêu thương và hạnh phúc bên nhau." }
 ]

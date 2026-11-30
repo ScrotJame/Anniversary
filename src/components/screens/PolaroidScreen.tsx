@@ -15,7 +15,7 @@ export default function PolaroidScreen({
   onBack,
 }: {
   photos: string[];
-  /** null for a guest: no letter. */
+  /** null: no letter (a guest without a [polaroid] guest letter). */
   letter: string[] | null;
   onNext: () => void;
   onBack: () => void;

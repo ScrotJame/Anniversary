@@ -19,7 +19,7 @@ export default function TimelineScreen({
   onNext,
 }: {
   entries: TimelineEntry[];
-  /** Index-aligned with entries; null for a guest, whose cards are view-only. */
+  /** Index-aligned with entries (a guest's are the guest letters); a card without one is view-only. */
   letters: string[][] | null;
   onNext: () => void;
 }) {
@@ -70,7 +70,8 @@ export default function TimelineScreen({
     <motion.section
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
+      // Leaves only under the shop's flash of light (ScreenFlash), so it goes at once and the shop can come in.
+      exit={{ opacity: 0, transition: { duration: 0 } }}
       transition={{ duration: 0.6, ease: "easeOut" }}
       // Anchored from the top (not centred), so opening a letter grows the page downwards instead of lifting the
       // cards. 24vh puts the hint just under the shop sign: the backdrop covers by height, so this holds on phones too.

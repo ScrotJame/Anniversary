@@ -5,6 +5,7 @@ import type { Content, ScreenId, Settings, Song, TimelineEntry } from "./types";
 import { isBackground, pickBackground } from "./background.ts";
 import { PHOTO_FOLDERS, lockFor } from "./seal.ts";
 import { matchByNumber, parseTimeline } from "./timeline.ts";
+import { parseGuestLetters, toParagraphs } from "./guestLetters.ts";
 
 /**
  * Reads everything under public/content/ at build time (and on every request in dev).
@@ -74,7 +75,10 @@ function images(folder: string): string[] {
 
 const NO_PHOTOS: Content["photos"] = { polaroid: [], memories: [], collage: [], finale: [] };
 
-/** Placeholder art only, for guests of a locked build. A folder with none borrows every other folder's. */
+/**
+ * Placeholder art only, shown to guests of a locked build while (or if not) the real photos are decrypted.
+ * A folder with none borrows every other folder's.
+ */
 function guestPhotos(): Content["photos"] {
   const found = { ...NO_PHOTOS };
   for (const folder of PHOTO_FOLDERS) {
@@ -123,11 +127,33 @@ function songs(): Song[] {
 
 /** A letter file: paragraphs separated by a blank line. */
 function paragraphs(file: string): string[] {
-  return fs
-    .readFileSync(file, "utf8")
-    .split(/\r?\n\s*\r?\n/)
-    .map((p) => p.trim())
-    .filter(Boolean);
+  return toParagraphs(fs.readFileSync(file, "utf8"));
+}
+
+const NO_LETTERS: Content["letters"] = { polaroid: [], memories: [], flowers: [], timeline: [] };
+
+/**
+ * public/content/guest-letters.txt, for guests of a locked build. Lives outside letters/ on purpose: those are
+ * stripped from the build and must never appear in the page, while these are shown to anyone.
+ * `orders`: the timeline.json position of each milestone shown, so `[timeline N]` lands on milestone N.
+ */
+function guestLetters(orders: number[]): Content["letters"] {
+  const file = path.join(CONTENT_DIR, "guest-letters.txt");
+  if (!fs.existsSync(file)) {
+    warn("missing public/content/guest-letters.txt, guests get no letters");
+    return { ...NO_LETTERS, timeline: orders.map(() => []) };
+  }
+  const { letters, warnings } = parseGuestLetters(fs.readFileSync(file, "utf8"));
+  for (const w of warnings) warn(`guest-letters.txt: ${w}`);
+  for (const n of Object.keys(letters.timeline).map(Number)) {
+    if (!orders.includes(n)) warn(`guest-letters.txt: [timeline ${n}] has no milestone ${n} in timeline.json, ignored`);
+  }
+  return {
+    polaroid: letters.polaroid,
+    memories: letters.memories,
+    flowers: letters.flowers,
+    timeline: orders.map((n) => letters.timeline[n] ?? []),
+  };
 }
 
 function letter(name: string): string[] {
@@ -143,8 +169,8 @@ function letter(name: string): string[] {
  * public/content/timeline.json plus public/chibi-icon/NN-*.svg and letters/timeline/NN.txt, matched by NN
  * (see src/lib/timeline.ts). No timeline.json: no timeline, no warning.
  */
-function timeline(): { entries: TimelineEntry[]; letters: string[][] } {
-  const none = { entries: [], letters: [] };
+function timeline(): { entries: TimelineEntry[]; letters: string[][]; orders: number[] } {
+  const none = { entries: [], letters: [], orders: [] };
   const file = path.join(CONTENT_DIR, "timeline.json");
   if (!fs.existsSync(file)) return none;
   let raw: unknown;
@@ -169,6 +195,7 @@ function timeline(): { entries: TimelineEntry[]; letters: string[][] } {
       const name = letterFiles.files[order - 1];
       return name ? paragraphs(path.join(TIMELINE_LETTERS, name)) : [];
     }),
+    orders: entries.map(({ order }) => order),
   };
 }
 
@@ -212,7 +239,7 @@ export function loadContent({ reveal = false }: { reveal?: boolean } = {}): Cont
         },
     timeline: milestones.entries,
     letters: sealed
-      ? { polaroid: [], memories: [], flowers: [], timeline: [] }
+      ? NO_LETTERS
       : {
           polaroid: letter("polaroid"),
           memories: letter("memories"),
@@ -221,6 +248,7 @@ export function loadContent({ reveal = false }: { reveal?: boolean } = {}): Cont
         },
     backgrounds: backgrounds(),
     guestPhotos: sealed ? guestPhotos() : NO_PHOTOS,
+    guestLetters: sealed ? guestLetters(milestones.orders) : NO_LETTERS,
     lock,
   };
 }

@@ -1,0 +1,35 @@
+THƯ CHO KHÁCH: người nhập sai mật mã vẫn xem được ảnh, nhưng đọc các thư dưới đây thay cho thư thật.
+Mọi dòng phía trên [polaroid] đầu tiên chỉ là ghi chú, không hiện lên web.
+
+- Mỗi phần bắt đầu bằng một dòng tiêu đề trong ngoặc vuông:
+    [polaroid]     màn Gấu bông (ảnh polaroid)
+    [memories]     màn Thư tay
+    [flowers]      màn Bó hoa. Xoá phần này thì khách chạm bó hoa sẽ được tính là đã mở và bỏ qua
+    [timeline 2]   thẻ thứ 2 trên màn Hành trình (số = thứ tự mốc trong timeline.json)
+- Cách nhau một dòng trống là sang đoạn mới. Phần nào để trống hoặc không có thì khách không thấy thư ở đó.
+- File này KHÔNG được mã hoá: ai mở web cũng đọc được, và nó nằm trong repo công khai.
+  Đừng chép câu nào từ thư thật vào đây (build sẽ báo lỗi nếu thấy chữ của thư thật lộ ra ngoài).
+
+[polaroid]
+Cảm ơn bạn đã ghé qua tiệm nhỏ của tụi mình!
+
+Đây là vài khoảnh khắc tụi mình đã cùng nhau đi qua trong một năm vừa rồi. Mong là bạn cũng thấy vui khi xem chúng.
+
+[memories]
+Gửi người khách dễ thương,
+
+Lá thư thật trong tiệm này chỉ dành cho một người thôi, nên hôm nay bạn nhận lá thư nhỏ này nhé.
+
+Chúc bạn luôn có người cùng mình đi qua những ngày bình thường nhất, và biến chúng thành những ngày đáng nhớ.
+
+[flowers]
+Bó hoa này tặng bạn, vì đã dành chút thời gian ghé thăm tụi mình.
+
+Chúc bạn một ngày thật nhiều niềm vui ♡
+
+[timeline 1]
+Ngày mọi chuyện bắt đầu, một cách rất tình cờ.
+
+
+[timeline 6]
+Tròn một năm rồi đó. Cảm ơn bạn đã cùng tụi mình nhìn lại!

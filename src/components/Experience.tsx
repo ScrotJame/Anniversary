@@ -4,12 +4,13 @@ import { useCallback, useMemo, useState } from "react";
 import { AnimatePresence } from "motion/react";
 import type { Content, GiftId, ScreenId } from "@/lib/types";
 import { nextGift } from "@/lib/gifts";
-import { unlockTime } from "@/lib/seal";
-import { unseal } from "@/lib/unseal";
+import { PHOTO_FOLDERS, unlockTime } from "@/lib/seal";
+import { unseal, unsealPhotos } from "@/lib/unseal";
 import { MusicProvider } from "./music/MusicProvider";
 import MusicPlayer from "./music/MusicPlayer";
 import DevtoolsGuard from "./DevtoolsGuard";
 import { Backdrop } from "./decor/Backdrop";
+import { FLASH_PEAK_MS, ScreenFlash } from "./decor/ScreenFlash";
 import EnvelopeScreen, { type EnvelopeLock } from "./screens/EnvelopeScreen";
 import GiftsScreen from "./screens/GiftsScreen";
 import TimelineScreen from "./screens/TimelineScreen";
@@ -36,7 +37,8 @@ export default function Experience({ content: initial }: { content: Content }) {
   const [content, setContent] = useState(initial);
   const [screen, setScreen] = useState<ScreenId>("envelope");
   const [opened, setOpened] = useState<ReadonlySet<GiftId>>(new Set());
-  // Wrong code, carried on anyway: sample photos, no letters. The lock stays, so the envelope asks again.
+  // Wrong code, carried on anyway: the real photos (samples until they are decrypted), the guest letters.
+  // The lock stays, so the envelope asks again.
   const [guest, setGuest] = useState(false);
 
   const go = (next: ScreenId) => {
@@ -45,8 +47,16 @@ export default function Experience({ content: initial }: { content: Content }) {
   };
   const backToGifts = () => go("gifts");
 
-  /** A guest has no flower letter, so the bouquet has nothing to show and only counts as opened. */
-  const hasScreen = (gift: GiftId) => gift !== "flowers" || !guest;
+  // Timeline → shop: a burst of light covers the swap instead of the two screens fading through the body's red.
+  const [flashing, setFlashing] = useState(false);
+  const flashTo = (next: ScreenId) => {
+    if (flashing) return;
+    setFlashing(true);
+    window.setTimeout(() => go(next), FLASH_PEAK_MS);
+  };
+
+  /** Without a guest flower letter the bouquet has nothing to show a guest, and only counts as opened. */
+  const hasScreen = (gift: GiftId) => gift !== "flowers" || !guest || content.guestLetters.flowers.length > 0;
 
   /** Opens `gift`, passing over gifts with no screen (marked opened) to the next one, or the shop. */
   const openGift = (gift: GiftId) => {
@@ -74,10 +84,22 @@ export default function Experience({ content: initial }: { content: Content }) {
   };
 
   const { settings } = content;
-  const photos = guest ? content.guestPhotos : content.photos;
-  const letters = guest ? null : content.letters;
+  const hasPhotos = PHOTO_FOLDERS.some((folder) => content.photos[folder].length > 0);
+  const photos = guest && !hasPhotos ? content.guestPhotos : content.photos;
+  const letters = guest ? content.guestLetters : content.letters;
+  /** A guest's missing letter shows nothing; the owner's shows the "add a letter" hint. */
+  const letterOf = (paragraphs: string[]) => (guest && paragraphs.length === 0 ? null : paragraphs);
 
   const lockInfo = content.lock;
+  /** Guests get the real photos too: only the date lock guards them (seal.ts). */
+  const enterAsGuest = useCallback(() => {
+    setGuest(true);
+    if (!lockInfo) return;
+    unsealPhotos(BASE, lockInfo).then(
+      (revealed) => setContent((prev) => ({ ...prev, photos: revealed })),
+      (err) => console.warn("[guest] photos could not be decrypted, showing the samples", err),
+    );
+  }, [lockInfo]);
   const unsealContent = useCallback(
     async (password?: string) => {
       if (!lockInfo) return;
@@ -94,10 +116,10 @@ export default function Experience({ content: initial }: { content: Content }) {
             unlockAt: unlockTime(lockInfo.unlockAt),
             needsPassword: lockInfo.password,
             unseal: unsealContent,
-            enterAsGuest: () => setGuest(true),
+            enterAsGuest,
           }
         : null,
-    [lockInfo, unsealContent],
+    [lockInfo, unsealContent, enterAsGuest],
   );
   const backgrounds = useMemo(
     () => ({
@@ -130,27 +152,33 @@ export default function Experience({ content: initial }: { content: Content }) {
           <TimelineScreen
             key="timeline"
             entries={content.timeline}
-            letters={letters?.timeline ?? null}
-            onNext={() => go("gifts")}
+            letters={letters.timeline}
+            onNext={() => flashTo("gifts")}
           />
         )}
         {screen === "gifts" && (
-          <GiftsScreen key="gifts" opened={opened} onOpenGift={openGift} onFinale={() => go("finale")} />
+          <GiftsScreen
+            key="gifts"
+            opened={opened}
+            onOpenGift={openGift}
+            onFinale={() => go("finale")}
+            instant={flashing}
+          />
         )}
         {screen === "polaroid" && (
           <PolaroidScreen
             key="polaroid"
             photos={photos.polaroid}
-            letter={letters?.polaroid ?? null}
+            letter={letterOf(letters.polaroid)}
             onNext={() => go("collage")}
             onBack={backToGifts}
           />
         )}
         {screen === "collage" && <CollageScreen key="collage" photos={photos.collage} onNext={() => finishGift("bear")} />}
         {screen === "memories" && (
-          <MemoriesScreen key="memories" photos={photos.memories} letter={letters?.memories ?? null} onNext={() => finishGift("letter")} />
+          <MemoriesScreen key="memories" photos={photos.memories} letter={letterOf(letters.memories)} onNext={() => finishGift("letter")} />
         )}
-        {screen === "flowers" && letters && (
+        {screen === "flowers" && (
           <FlowerLetterScreen key="flowers" letter={letters.flowers} onNext={() => finishGift("flowers")} />
         )}
         {screen === "finale" && (
@@ -163,6 +191,7 @@ export default function Experience({ content: initial }: { content: Content }) {
           />
         )}
       </AnimatePresence>
+      <ScreenFlash show={flashing} onDone={() => setFlashing(false)} />
       <MusicPlayer />
       <DevtoolsGuard />
     </MusicProvider>

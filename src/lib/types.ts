@@ -52,10 +52,16 @@ export type Content = {
   /** Optional full-screen background per screen: public/content/<screen>/background.* */
   backgrounds: Partial<Record<ScreenId, string>>;
   /**
-   * Locked build only: what a guest without the code sees instead of `photos` — the placeholder art
-   * (…-mau.*). Letters are hidden from guests. Empty in an unlocked build.
+   * Locked build only: the placeholder art (…-mau.*), shown to a guest (wrong code) until the real photos
+   * are decrypted, or if that fails. Guests get the real photos too (seal.ts keeps them behind the date
+   * lock only). Empty in an unlocked build.
    */
   guestPhotos: Content["photos"];
+  /**
+   * Locked build only: what a guest reads instead of `letters`, from public/content/guest-letters.txt
+   * (see guestLetters.ts). Not secret: it ships in the clear. [] = no letter there. Empty in an unlocked build.
+   */
+  guestLetters: Content["letters"];
   /** Locked build: photos and letters are empty here and live encrypted in public/sealed/ (see seal.ts). */
   lock: Lock | null;
 };

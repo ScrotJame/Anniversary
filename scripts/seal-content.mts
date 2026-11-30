@@ -2,10 +2,14 @@
 // env UNLOCK_PASS is set (GitHub secret in CI, .env.local on this machine — never in the repo).
 // Runs after sync-private-content before `npm run dev` / `npm run build`; the date lock needs network (drand).
 //
-//   public/sealed/key.age     content key (password-wrapped if UNLOCK_PASS), tlock-encrypted to unlockAt
-//   public/sealed/key.enc     …or, with no date lock left, just the password-wrapped key
-//   public/sealed/bundle.enc  letters + photo list, AES-GCM
-//   public/sealed/<hex>.enc   each photo, AES-GCM
+//   public/sealed/key.age      photos key + letters key (password-wrapped if UNLOCK_PASS), tlock-encrypted to unlockAt
+//   public/sealed/key.enc      …or, with no date lock left, the same two keys as they are
+//   public/sealed/letters.enc  letters, AES-GCM (letters key)
+//   public/sealed/photos.enc   photo list, AES-GCM (photos key)
+//   public/sealed/<hex>.enc    each photo, AES-GCM (photos key)
+//
+// The photos key is never password-wrapped: guests (a wrong code) see the real photos once the date lock is
+// gone, with the guest letters (public/content/guest-letters.txt) instead of these.
 //
 // It also records which plaintext files the build must drop from out/ (scripts/strip-sealed.mjs).
 // With neither lock, it removes public/sealed/ and the build is a normal one.
@@ -15,17 +19,20 @@ import { randomBytes } from "node:crypto";
 import tlock from "tlock-js";
 import { loadContent } from "../src/lib/content.ts";
 import {
-  BUNDLE_FILE,
+  KEY_BYTES,
   KEY_FILE,
+  LETTERS_FILE,
+  PHOTOS_FILE,
   PHOTO_FOLDERS,
   SEALED_DIR,
   TLOCK_KEY_FILE,
   encryptBytes,
   importKey,
   lockFor,
+  packKeys,
   unlockTime,
   wrapKey,
-  type SealedBundle,
+  type SealedPhotos,
 } from "../src/lib/seal.ts";
 
 const ROOT = process.cwd();
@@ -72,31 +79,31 @@ if (!lock) {
   process.exit(0);
 }
 
-const rawKey = new Uint8Array(randomBytes(32));
-const key = await importKey(rawKey);
+const photosRaw = new Uint8Array(randomBytes(KEY_BYTES));
+const lettersRaw = new Uint8Array(randomBytes(KEY_BYTES));
+const photosKey = await importKey(photosRaw);
+const lettersKey = await importKey(lettersRaw);
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 const strip: string[] = ["content/letters"];
-const photos = {} as SealedBundle["photos"];
+const photos = {} as SealedPhotos;
 for (const folder of PHOTO_FOLDERS) {
   photos[folder] = [];
   for (const url of content.photos[folder]) {
     const rel = urlToRel(url);
     const file = `${randomBytes(12).toString("hex")}.enc`;
     const bytes = new Uint8Array(fs.readFileSync(path.join(PUBLIC, rel)));
-    fs.writeFileSync(path.join(OUT_DIR, file), await encryptBytes(key, bytes));
+    fs.writeFileSync(path.join(OUT_DIR, file), await encryptBytes(photosKey, bytes));
     photos[folder].push({ file, type: MIME[path.extname(rel).toLowerCase()] ?? "application/octet-stream" });
     strip.push(rel);
   }
 }
 
-const bundle: SealedBundle = { letters: content.letters, photos };
-fs.writeFileSync(
-  path.join(OUT_DIR, BUNDLE_FILE),
-  await encryptBytes(key, new TextEncoder().encode(JSON.stringify(bundle))),
-);
+const json = (value: unknown) => new TextEncoder().encode(JSON.stringify(value));
+fs.writeFileSync(path.join(OUT_DIR, PHOTOS_FILE), await encryptBytes(photosKey, json(photos)));
+fs.writeFileSync(path.join(OUT_DIR, LETTERS_FILE), await encryptBytes(lettersKey, json(content.letters)));
 
-const inner = lock.password ? await wrapKey(rawKey, password) : rawKey;
+const inner = packKeys(photosRaw, lock.password ? await wrapKey(lettersRaw, password) : lettersRaw);
 let round: number | null = null;
 if (lock.unlockAt) {
   const client = tlock.mainnetClient();

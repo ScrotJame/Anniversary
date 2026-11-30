@@ -4,13 +4,15 @@
  * Two independent locks, either or both:
  *  - date: settings.unlockAt in the future. Nothing opens before then.
  *  - password: env UNLOCK_PASS set at build time. The right password opens the letters; anything
- *    else leaves the visitor as a guest who can only listen to the music.
+ *    else leaves the visitor as a guest, who sees the photos with the guest letters instead.
  *
- * The build ships no letters or photos in the clear: scripts/seal-content.mts encrypts them with a
- * random AES key into public/sealed/. That key is wrapped with a key derived from the password
- * (PBKDF2), and the result is time-lock encrypted with drand (tlock) to the round at unlockAt.
- * Nobody can read anything before drand publishes that round, so changing the device clock or
- * reading the page source reveals nothing; after that the password is still needed.
+ * The build ships no letters or photos in the clear: scripts/seal-content.mts encrypts them into
+ * public/sealed/ with two random AES keys, one for the photos and one for the letters. The letters key is
+ * wrapped with a key derived from the password (PBKDF2); the photos key is not, because guests (a wrong
+ * code) see the real photos too, only with their own letters. Both keys together ({@link packKeys}) are
+ * time-lock encrypted with drand (tlock) to the round at unlockAt. Nobody can read anything before drand
+ * publishes that round, so changing the device clock or reading the page source reveals nothing; after
+ * that the photos open for every visitor and the letters still need the password.
  *
  * Plain WebCrypto only (no Node APIs), so it runs in Node 24 and in the browser.
  */
@@ -18,22 +20,38 @@ import type { Content, Lock } from "./types";
 
 /** public/sealed/ — served at `${BASE}/sealed/`. */
 export const SEALED_DIR = "sealed";
-/** The (password-wrapped) AES key, tlock-encrypted (age armor) — when date-locked. */
+/** {@link packKeys}, tlock-encrypted (age armor) — when date-locked. */
 export const TLOCK_KEY_FILE = "key.age";
-/** The password-wrapped AES key — when only password-locked. */
+/** {@link packKeys} as is — when only password-locked. */
 export const KEY_FILE = "key.enc";
-/** AES-GCM encrypted JSON of {@link SealedBundle}. */
-export const BUNDLE_FILE = "bundle.enc";
+/** JSON of Content["letters"], AES-GCM with the letters key. */
+export const LETTERS_FILE = "letters.enc";
+/** JSON of {@link SealedPhotos}, AES-GCM with the photos key. */
+export const PHOTOS_FILE = "photos.enc";
 
 export type PhotoFolder = keyof Content["photos"];
 export const PHOTO_FOLDERS: PhotoFolder[] = ["polaroid", "memories", "collage", "finale"];
 
 export type SealedPhoto = { file: string; type: string };
+/** Each photo's encrypted file in public/sealed/, per folder. */
+export type SealedPhotos = Record<PhotoFolder, SealedPhoto[]>;
 
-export type SealedBundle = {
-  letters: Content["letters"];
-  photos: Record<PhotoFolder, SealedPhoto[]>;
-};
+/** Raw AES-256 key length. */
+export const KEY_BYTES = 32;
+
+/** The photos key followed by the letters key (password-wrapped when there is a password). */
+export function packKeys(photosKey: Uint8Array, lettersKey: Uint8Array): Uint8Array {
+  if (photosKey.length !== KEY_BYTES) throw new Error(`photos key must be ${KEY_BYTES} bytes`);
+  const out = new Uint8Array(KEY_BYTES + lettersKey.length);
+  out.set(photosKey);
+  out.set(lettersKey, KEY_BYTES);
+  return out;
+}
+
+/** Inverse of {@link packKeys}. */
+export function unpackKeys(packed: Uint8Array): { photosKey: Uint8Array; lettersKey: Uint8Array } {
+  return { photosKey: packed.subarray(0, KEY_BYTES), lettersKey: packed.subarray(KEY_BYTES) };
+}
 
 /** Parses settings.unlockAt; null when missing or not a valid date. */
 export function unlockTime(unlockAt: string | null | undefined): number | null {
