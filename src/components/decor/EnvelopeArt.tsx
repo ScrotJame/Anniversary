@@ -201,6 +201,117 @@ export function EnvelopeFlapLining({ className, style }: LayerProps) {
   );
 }
 
+/** Holly leaf pointing along +x from (0, 0), 46 long. */
+const HOLLY_LEAF =
+  "M0,0 C5,-5 9,-8 13,-7 L16,-12 L20,-8 L25,-12 L28,-7 L33,-10 L35,-5 L41,-6 L46,0 L41,6 L35,5 L33,10 L28,7 L25,12 L20,8 L16,12 L13,7 C9,8 5,5 0,0 Z";
+
+/** Two holly leaves and three berries, growing from (0, 0) towards +x/+y. */
+function HollySprig({ transform }: { transform: string }) {
+  return (
+    <g transform={transform}>
+      {[
+        { r: 18, fill: "url(#ll-card-holly)" },
+        { r: 68, fill: "url(#ll-card-holly-dark)" },
+      ].map(({ r, fill }) => (
+        <g key={r} transform={`rotate(${r})`}>
+          <path d={HOLLY_LEAF} fill={fill} stroke="#1f3d27" strokeWidth="1" strokeLinejoin="round" />
+          <path d="M3,0 L40,0" stroke="#a9c99a" strokeWidth="1.2" strokeLinecap="round" opacity="0.7" />
+        </g>
+      ))}
+      {[
+        [2, 2],
+        [11, -3],
+        [-3, 11],
+      ].map(([x, y]) => (
+        <g key={`${x},${y}`}>
+          <circle cx={x} cy={y} r="6" fill="url(#ll-card-berry)" stroke="#5e0a16" strokeWidth="0.8" />
+          <circle cx={x - 1.8} cy={y - 1.8} r="1.6" fill="#ffd9de" opacity="0.85" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/**
+ * The anniversary card that replaces the envelope once it opens: the letter paper set in a frame of the
+ * envelope's own burgundy, with its gold lines, a wax-seal heart on top and holly from the winter shop.
+ * viewBox 600 × 400; the paper is x 34 → 566, y 34 → 366, its middle left free for the text.
+ */
+export function AnniversaryCard({ className }: LayerProps) {
+  return (
+    <svg viewBox="0 0 600 400" className={className} aria-hidden>
+      <defs>
+        <BodyGradient id="ll-card-body" />
+        <GoldGradient id="ll-card-gold" />
+        <PaperTexture id="ll-card-texture" />
+        <radialGradient id="ll-card-paper" cx="50%" cy="45%" r="70%">
+          <stop offset="0%" stopColor="#fffaf2" />
+          <stop offset="70%" stopColor="#fbf1e2" />
+          <stop offset="100%" stopColor="#efdcc2" />
+        </radialGradient>
+        <linearGradient id="ll-card-holly" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#4f8a55" />
+          <stop offset="100%" stopColor="#2c5a35" />
+        </linearGradient>
+        <linearGradient id="ll-card-holly-dark" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#3f7547" />
+          <stop offset="100%" stopColor="#234a2b" />
+        </linearGradient>
+        <radialGradient id="ll-card-berry" cx="35%" cy="35%" r="70%">
+          <stop offset="0%" stopColor="#e2364f" />
+          <stop offset="100%" stopColor="#9e192d" />
+        </radialGradient>
+        <radialGradient id="ll-card-seal" cx="35%" cy="30%" r="70%">
+          <stop offset="0%" stopColor="#f7dc81" />
+          <stop offset="50%" stopColor="#d4ad42" />
+          <stop offset="100%" stopColor="#8f6b14" />
+        </radialGradient>
+        <filter id="ll-card-inset" x="-5%" y="-5%" width="110%" height="110%">
+          <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="#2b0308" floodOpacity="0.45" />
+        </filter>
+      </defs>
+
+      {/* burgundy frame, like the envelope */}
+      <rect x="6" y="6" width="588" height="388" rx="20" fill="url(#ll-card-body)" />
+      <rect x="6" y="6" width="588" height="388" rx="20" fill="#ffffff" opacity="0.12" filter="url(#ll-card-texture)" />
+      <rect x="7" y="7" width="586" height="386" rx="19" fill="none" stroke="#d9485e" strokeWidth="1.5" opacity="0.5" />
+      <rect x="17" y="17" width="566" height="366" rx="13" fill="none" stroke="url(#ll-card-gold)" strokeWidth="2.2" />
+
+      {/* letter paper */}
+      <g filter="url(#ll-card-inset)">
+        <rect x="34" y="34" width="532" height="332" rx="8" fill="url(#ll-card-paper)" />
+      </g>
+      <rect x="34" y="34" width="532" height="332" rx="8" fill="#ffffff" opacity="0.5" filter="url(#ll-card-texture)" />
+      <rect x="48" y="48" width="504" height="304" rx="4" fill="none" stroke="#9e192d" strokeWidth="1.2" opacity="0.35" />
+      <rect x="53" y="53" width="494" height="294" rx="2" fill="none" stroke="#c99e48" strokeWidth="0.8" strokeDasharray="5 4" opacity="0.7" />
+
+      {/* small gold hearts on the frame's corners */}
+      {[
+        [17, 17],
+        [583, 17],
+        [17, 383],
+        [583, 383],
+      ].map(([x, y]) => (
+        <path key={`${x},${y}`} d={HEART} transform={`translate(${x} ${y}) scale(0.42)`} fill="url(#ll-card-seal)" />
+      ))}
+
+      <HollySprig transform="translate(66 66)" />
+      <HollySprig transform="translate(534 334) rotate(180)" />
+
+      {/* faint script line under where the text sits */}
+      <path d="M220,300 C260,292 340,292 380,300" fill="none" stroke="url(#ll-card-gold)" strokeWidth="1.6" strokeLinecap="round" />
+      <path d={HEART} transform="translate(300 296) scale(0.3)" fill="#b3132b" />
+
+      {/* wax-seal heart pinning the paper at the top */}
+      <g transform="translate(300 34)" filter="url(#ll-card-inset)">
+        <circle r="21" fill="url(#ll-card-seal)" stroke="#f5d77f" strokeWidth="1.5" />
+        <circle r="16.5" fill="none" stroke="#8f6b14" strokeWidth="1" opacity="0.6" />
+        <path d={HEART} transform="translate(0 1.5) scale(0.62)" fill="#7a1020" />
+      </g>
+    </svg>
+  );
+}
+
 /** The source's gold wax seal, centred on (0, 0). */
 export function WaxSeal({ className }: LayerProps) {
   return (

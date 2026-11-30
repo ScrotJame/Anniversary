@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
+  AnniversaryCard,
   EnvelopeBack,
   EnvelopeFlapFront,
   EnvelopeFlapLining,
@@ -17,7 +18,6 @@ import { forgetCode, lockAction, readRemembered, recordWrongCode, rememberCode }
 import { Screen, ScriptTitle } from "./Screen";
 
 const faceStyle = { backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" } as const;
-const CARD_SRC = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/letter.svg`;
 
 /** Timeline after the tap, in ms. */
 const UNLOCK_HOLD = 600; // right code: the lock glows gold before it lifts off
@@ -31,7 +31,7 @@ type Stage = "closed" | "opening" | "card";
 /**
  * Locked envelope. Tapping it always starts the music; before unlockAt it only shows a countdown,
  * after that it asks for the 4-digit code (if any). A wrong code opens it straight away as a guest visit:
- * the same screens with sample photos and no letters. The device remembers the outcome (lib/remember):
+ * the same screens and photos, with the guest letters (guest-letters.txt) instead. The device remembers the outcome (lib/remember):
  * a right code opens by itself next time, and after MAX_TRIES wrong ones it only gets the guest visit.
  */
 export type EnvelopeLock = {
@@ -310,10 +310,9 @@ export default function EnvelopeScreen({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{ delay: 0.25, duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element -- static export, see spec §2 */}
-            <img src={CARD_SRC} alt="" className="block w-full drop-shadow-[0_16px_24px_rgb(0_0_0/0.45)]" />
+            <AnniversaryCard className="block w-full drop-shadow-[0_16px_24px_rgb(0_0_0/0.45)]" />
             <motion.span
-              className="absolute inset-x-[15%] inset-y-[27%] grid place-items-center rounded-xl bg-paper/95 px-3 text-center font-script text-[8.5cqw] leading-tight font-bold text-balance text-black"
+              className="absolute inset-x-[16%] top-[22%] bottom-[28%] grid place-items-center px-3 text-center font-script text-[8.5cqw] leading-tight font-bold text-balance text-wine"
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.7, duration: 0.6 }}
