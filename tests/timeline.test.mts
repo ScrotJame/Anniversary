@@ -107,6 +107,21 @@ test("ropeLayout anchors sit on the rope path and inside its height", () => {
   assert.ok(new Set(r.anchors.map((a) => a.y)).size > 1);
 });
 
+test("ropeLayout puts two fairy-light bulbs on every stretch of rope, clear of the pegs", () => {
+  assert.deepEqual(ropeLayout(0).bulbs, []);
+  const r = ropeLayout(4);
+  assert.equal(r.bulbs.length, 2 * (4 + 1));
+  for (const b of r.bulbs) {
+    assert.ok(b.x > 0 && b.x < r.width, `bulb x ${b.x} is off the rope`);
+    for (const a of r.anchors) assert.ok(Math.abs(b.x - a.x) >= 30, `bulb at ${b.x} is under the peg at ${a.x}`);
+  }
+  // left to right
+  assert.deepEqual(
+    r.bulbs.map((b) => b.x),
+    [...r.bulbs.map((b) => b.x)].sort((p, q) => p - q),
+  );
+});
+
 test("ropeLayout is deterministic", () => {
   assert.deepEqual(ropeLayout(4), ropeLayout(4));
 });

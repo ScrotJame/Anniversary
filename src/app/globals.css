@@ -88,6 +88,11 @@ body {
   0%, 100% { filter: drop-shadow(0 0 0 rgb(255 214 140 / 0)); }
   50% { filter: drop-shadow(0 0 1.4cqh rgb(255 214 140 / 0.85)); }
 }
+/* Timeline fairy lights: warm bulbs dimming in and out */
+@keyframes twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
 /* Finale SVG fallback heart: turns left → right */
 @keyframes spin-y {
   to { transform: rotateY(360deg); }
@@ -99,8 +104,9 @@ body {
 .anim-spin-y { animation: spin-y 10.5s linear infinite; }
 .anim-tumble { animation: tumble linear infinite; transform-style: preserve-3d; }
 .animate-glow { animation: glow 2.6s ease-in-out infinite; }
+.anim-twinkle { animation: twinkle ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   .anim-float, .anim-fall, .anim-sway, .anim-fall-tilt { display: none; }
-  .animate-spin-slow, .animate-breathe, .anim-spin-y, .anim-tumble, .animate-glow { animation: none; }
+  .animate-spin-slow, .animate-breathe, .anim-spin-y, .anim-tumble, .animate-glow, .anim-twinkle { animation: none; }
 }

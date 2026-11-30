@@ -5,10 +5,11 @@ import { motion, useReducedMotion } from "motion/react";
 import type { TimelineEntry } from "@/lib/types";
 import { ropeLayout } from "@/lib/timeline";
 import TimelineCard, { CARD_HEIGHT } from "@/components/decor/TimelineCard";
-import { ScriptTitle } from "./Screen";
 
 /** Extra room under the cards while a letter is open: the note's 40vh plus its thread and padding. */
 const NOTE_ROOM = "40vh + 2.5rem";
+/** Warm bulbs like the string lights on shop_bg.svg, alternating two tones. */
+const BULB_COLORS = ["#ffd68c", "#fff1c9"];
 
 export default function TimelineScreen({
   entries,
@@ -62,10 +63,13 @@ export default function TimelineScreen({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.6, ease: "easeOut" }}
-      className="relative flex min-h-dvh w-full flex-col items-center justify-center pt-16 pb-28 sm:pb-16"
+      // Anchored from the top (not centred), so opening a letter grows the page downwards instead of lifting the
+      // cards. 24vh puts the hint just under the shop sign: the backdrop covers by height, so this holds on phones too.
+      className="relative flex min-h-dvh w-full flex-col items-center pt-[24vh] pb-40 sm:pb-28"
     >
-      <ScriptTitle className="px-4 text-3xl sm:text-4xl">Hành trình của chúng mình</ScriptTitle>
-      <p className="mt-3 rounded-full bg-black/45 px-4 py-1.5 text-center text-sm text-cream italic backdrop-blur-sm">
+      {/* The shop sign in the background already reads as the title: keep this one for screen readers only. */}
+      <h1 className="sr-only">Hành trình của chúng mình</h1>
+      <p className="mx-4 rounded-full bg-black/45 px-4 py-1.5 text-center text-sm text-cream italic backdrop-blur-sm">
         {canRead ? "Chạm vào từng tấm thẻ để đọc nhé ♡" : "Những ngày đáng nhớ của chúng mình ♡"}
         {overflowing && !scrolled && (
           <span className="ml-1 not-italic" aria-hidden>
@@ -85,17 +89,37 @@ export default function TimelineScreen({
             className="absolute top-0 left-0 overflow-visible drop-shadow-[0_2px_2px_rgb(0_0_0/0.4)]"
             aria-hidden
           >
+            <defs>
+              <filter id="bulb-glow" x="-100%" y="-100%" width="300%" height="300%">
+                <feGaussianBlur stdDeviation="4" />
+              </filter>
+            </defs>
+            {/* fairy-light wire */}
             <motion.path
               d={layout.path}
               fill="none"
-              stroke="#f5e6d3"
-              strokeOpacity={0.85}
+              stroke="#3b2618"
               strokeWidth={2.5}
               strokeLinecap="round"
               initial={reduce ? false : { pathLength: 0 }}
               animate={{ pathLength: 1 }}
               transition={{ duration: 1.2, ease: "easeInOut" }}
             />
+            {layout.bulbs.map((b, i) => (
+              <motion.g
+                key={i}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: reduce ? 0 : 0.4 + (b.x / layout.width) * 1.1 }}
+              >
+                <g className="anim-twinkle" style={{ animationDuration: `${2 + (i % 3) * 0.7}s`, animationDelay: `${(i * 0.37) % 2}s` }}>
+                  <circle cx={b.x} cy={b.y + 8} r={14} fill={BULB_COLORS[i % 2]} opacity={0.6} filter="url(#bulb-glow)" />
+                  <ellipse cx={b.x} cy={b.y + 8} rx={4.8} ry={6.2} fill={BULB_COLORS[i % 2]} />
+                </g>
+                {/* socket on the wire */}
+                <rect x={b.x - 3} y={b.y - 1} width={6} height={4.5} rx={1.2} fill="#2a1a10" />
+              </motion.g>
+            ))}
           </svg>
           {entries.map((entry, i) => (
             <TimelineCard
@@ -112,16 +136,20 @@ export default function TimelineScreen({
         </div>
       </div>
 
-      <motion.button
-        type="button"
-        onClick={onNext}
-        className="btn-solid mt-6"
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.6 + entries.length * 0.15 }}
-      >
-        Vào gian hàng <span aria-hidden>🎁</span>
-      </motion.button>
+      {/* Pinned like the gifts screen's button, so an open letter never pushes it off screen. The section only
+          fades (no transform), so `fixed` here is relative to the viewport. */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-20 z-30 flex justify-center sm:bottom-10">
+        <motion.button
+          type="button"
+          onClick={onNext}
+          className="btn-solid pointer-events-auto"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.6 + entries.length * 0.15 }}
+        >
+          Vào gian hàng <span aria-hidden>🎁</span>
+        </motion.button>
+      </div>
     </motion.section>
   );
 }

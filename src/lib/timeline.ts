@@ -72,20 +72,35 @@ export function formatDate(date: string): string {
 }
 
 export type RopePoint = { x: number; y: number };
-export type RopeLayout = { width: number; height: number; path: string; anchors: RopePoint[] };
+export type RopeLayout = {
+  width: number;
+  height: number;
+  path: string;
+  /** Peg position of each card. */
+  anchors: RopePoint[];
+  /** Fairy-light bulbs on the rope, two per stretch between pegs (and the ends), left to right. */
+  bulbs: RopePoint[];
+};
 
 /** Rope geometry in px: card spacing, space before the first/after the last card, wave centre and size. */
 export const ROPE = { spacing: 220, margin: 130, baseY: 60, amplitude: 34, height: 110 } as const;
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
+/** Point at `t` on the cubic Bézier p1 → p2 with controls c1, c2. */
+function bezier(p1: RopePoint, c1: RopePoint, c2: RopePoint, p2: RopePoint, t: number): RopePoint {
+  const u = 1 - t;
+  const at = (a: number, b: number, c: number, d: number) => u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d;
+  return { x: r1(at(p1.x, c1.x, c2.x, p2.x)), y: r1(at(p1.y, c1.y, c2.y, p2.y)) };
+}
+
 /**
  * The wavy rope the cards hang from: one anchor (peg position) per card, and an SVG path through every
- * anchor (Catmull-Rom turned into cubic Béziers), running off both ends. Deterministic, so server and
- * client agree.
+ * anchor (Catmull-Rom turned into cubic Béziers), running off both ends, with fairy-light bulbs a third
+ * and two thirds of the way along each stretch. Deterministic, so server and client agree.
  */
 export function ropeLayout(count: number): RopeLayout {
-  if (count <= 0) return { width: 0, height: ROPE.height, path: "", anchors: [] };
+  if (count <= 0) return { width: 0, height: ROPE.height, path: "", anchors: [], bulbs: [] };
   const width = 2 * ROPE.margin + (count - 1) * ROPE.spacing;
   const anchors: RopePoint[] = Array.from({ length: count }, (_, i) => ({
     x: ROPE.margin + i * ROPE.spacing,
@@ -97,6 +112,7 @@ export function ropeLayout(count: number): RopeLayout {
     { x: width, y: r1(ROPE.baseY - ROPE.amplitude * 0.6) },
   ];
   let path = `M${points[0].x},${points[0].y}`;
+  const bulbs: RopePoint[] = [];
   for (let i = 0; i < points.length - 1; i++) {
     const p0 = points[Math.max(i - 1, 0)];
     const p1 = points[i];
@@ -105,6 +121,7 @@ export function ropeLayout(count: number): RopeLayout {
     const c1 = { x: r1(p1.x + (p2.x - p0.x) / 6), y: r1(p1.y + (p2.y - p0.y) / 6) };
     const c2 = { x: r1(p2.x - (p3.x - p1.x) / 6), y: r1(p2.y - (p3.y - p1.y) / 6) };
     path += ` C${c1.x},${c1.y} ${c2.x},${c2.y} ${p2.x},${p2.y}`;
+    bulbs.push(bezier(p1, c1, c2, p2, 1 / 3), bezier(p1, c1, c2, p2, 2 / 3));
   }
-  return { width, height: ROPE.height, path, anchors };
+  return { width, height: ROPE.height, path, anchors, bulbs };
 }

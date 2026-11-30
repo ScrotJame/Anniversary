@@ -13,6 +13,26 @@ export const CARD_WIDTH = 160;
 export const CARD_HEIGHT = 250;
 /** Narrower than ROPE.spacing (220), so an open note never covers the next card. */
 const NOTE_WIDTH = 210;
+/** Warm kraft paper, darker than the old white so the cards sit in the night scene instead of glaring. */
+const PAPER = "linear-gradient(170deg, #f9eed8 0%, #f0dfbd 55%, #e6cfa3 100%)";
+
+/** A drift of snow along the top edge, like the snow on the shop's roof and sign. */
+function SnowCap() {
+  return (
+    <svg
+      viewBox="0 0 160 26"
+      preserveAspectRatio="none"
+      aria-hidden
+      className="pointer-events-none absolute -top-[9px] -left-[4px] h-[22px] w-[calc(100%+8px)] drop-shadow-[0_2px_1.5px_rgb(40_50_80/0.35)]"
+    >
+      <path
+        fill="#fbfdff"
+        d="M0,15 C8,6 20,3 32,9 C42,2 57,1 68,8 C80,1 97,2 108,8 C120,1 137,3 147,9 C153,7 158,9 160,13 L160,18 C153,22 147,17 139,20 C132,25 126,17 115,19 C104,23 95,16 83,19 C71,24 62,16 50,19 C38,23 30,17 20,20 C11,23 5,18 0,20 Z"
+      />
+      <path fill="#dfe8f5" opacity="0.8" d="M6,17 C14,14 22,15 30,17 C40,14 52,14 60,17 C72,14 86,14 96,17 C108,14 122,14 132,17 C142,14 150,15 156,16 L156,18 C146,19 138,18 130,19 C116,18 104,19 90,18 C76,19 62,18 48,19 C34,18 20,19 6,18 Z" />
+    </svg>
+  );
+}
 
 /**
  * One milestone hanging from the rope by a wooden peg at `anchor`. With a letter (a host, and this milestone
@@ -45,23 +65,32 @@ export default function TimelineCard({
 
   const face = (
     <>
-      <span className="block aspect-square w-full bg-cream">
+      {/* vintage greeting-card double border */}
+      <span aria-hidden className="pointer-events-none absolute inset-[5px] rounded-[2px] border-[3px] border-double border-wine/35" />
+      <span className="relative block aspect-square w-full overflow-hidden rounded-[2px] bg-[radial-gradient(circle_at_50%_42%,#fffaf0_0%,#f6e6c6_70%,#ecd6ac_100%)] shadow-[inset_0_0_0_1px_rgb(107_15_26/0.15),inset_0_2px_6px_rgb(107_15_26/0.12)]">
         {entry.icon ? (
           <img src={entry.icon} alt="" draggable={false} className="size-full object-contain p-2" />
         ) : (
-          <Heart className="size-full p-8 text-[#e8485f]" />
+          <Heart className="size-full p-8 text-rose/85" />
         )}
       </span>
-      <span className="mt-2 block text-center">
-        {entry.date && <span className="block font-serif text-xs text-wine/70">{formatDate(entry.date)}</span>}
+      <span className="relative mt-2 block px-1 text-center">
+        {entry.date && (
+          <span className="block font-serif text-[11px] tracking-[0.12em] text-wine/65">{formatDate(entry.date)}</span>
+        )}
         <span className="block font-script text-lg leading-tight text-wine">{entry.title}</span>
         {letter && (
-          <span className="mt-1 block text-[11px] text-wine/60 italic">{open ? "♡ chạm để gập" : "♡ chạm để đọc"}</span>
+          <span className="mt-1 block text-[11px] text-rose/80 italic">{open ? "♡ chạm để gập" : "♡ chạm để đọc"}</span>
         )}
       </span>
     </>
   );
-  const frame = "relative block w-full bg-paper p-2.5 pb-3 text-left shadow-xl shadow-black/40";
+  // open: a warm glow, as if the card caught the shop lights
+  const frame = `relative block w-full rounded-[3px] p-3 pb-3.5 text-left transition-shadow ${
+    open
+      ? "ring-2 ring-[#ffd68c]/80 shadow-[0_0_28px_rgb(255_214_140/0.45),0_14px_26px_-8px_rgb(12_4_8/0.75)]"
+      : "shadow-[0_14px_26px_-8px_rgb(12_4_8/0.75)]"
+  }`;
 
   return (
     <motion.div
@@ -79,10 +108,6 @@ export default function TimelineCard({
         animate={reduce ? { rotate: tilt } : { rotate: [tilt, tilt + 1.5, tilt - 1, tilt] }}
         transition={reduce ? { duration: 0 } : { duration: 4 + (index % 3), repeat: Infinity, ease: "easeInOut" }}
       >
-        <span
-          aria-hidden
-          className="absolute -top-2 left-1/2 z-10 h-7 w-3 -translate-x-1/2 rounded-sm bg-[#c8955f] shadow-md shadow-black/40 ring-1 ring-[#8a5a2b]/60"
-        />
         {letter ? (
           <motion.button
             type="button"
@@ -90,14 +115,23 @@ export default function TimelineCard({
             aria-expanded={open}
             aria-label={`${entry.title}: ${open ? "gập thư" : "đọc thư"}`}
             className={`${frame} cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cream`}
+            style={{ background: PAPER }}
             whileHover={reduce ? undefined : { y: -4 }}
             whileTap={{ scale: 0.96 }}
           >
             {face}
           </motion.button>
         ) : (
-          <div className={frame}>{face}</div>
+          <div className={frame} style={{ background: PAPER }}>
+            {face}
+          </div>
         )}
+        <SnowCap />
+        {/* wooden peg, on top of the snow */}
+        <span
+          aria-hidden
+          className="absolute -top-3 left-1/2 z-10 h-8 w-3 -translate-x-1/2 rounded-sm bg-[linear-gradient(90deg,#a8733f,#d7a46a_45%,#a8733f)] shadow-md shadow-black/50 ring-1 ring-[#6e4521]/70"
+        />
       </motion.div>
 
       <AnimatePresence initial={false}>
@@ -111,9 +145,13 @@ export default function TimelineCard({
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: reduce ? 0 : 0.45, ease: "easeOut" }}
           >
-            <span aria-hidden className="mx-auto block h-5 w-px bg-cream/70" />
-            <div className="max-h-[40vh] overflow-y-auto rounded-sm bg-paper px-4 py-3 text-sm leading-relaxed text-wine shadow-lg shadow-black/40">
-              <Paragraphs items={letter} />
+            <span aria-hidden className="mx-auto block h-5 w-[2px] bg-[#3b2618]" />
+            <div
+              className="relative max-h-[40vh] overflow-y-auto rounded-[3px] px-4 py-3.5 text-sm leading-relaxed text-wine shadow-[0_14px_26px_-8px_rgb(12_4_8/0.75)]"
+              style={{ background: PAPER }}
+            >
+              <span aria-hidden className="pointer-events-none absolute inset-[5px] rounded-[2px] border border-dashed border-wine/30" />
+              <Paragraphs items={letter} className="relative" />
             </div>
           </motion.div>
         )}
