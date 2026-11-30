@@ -12,6 +12,7 @@ import DevtoolsGuard from "./DevtoolsGuard";
 import { Backdrop } from "./decor/Backdrop";
 import EnvelopeScreen, { type EnvelopeLock } from "./screens/EnvelopeScreen";
 import GiftsScreen from "./screens/GiftsScreen";
+import TimelineScreen from "./screens/TimelineScreen";
 import PolaroidScreen from "./screens/PolaroidScreen";
 import CollageScreen from "./screens/CollageScreen";
 import MemoriesScreen from "./screens/MemoriesScreen";
@@ -19,8 +20,8 @@ import FlowerLetterScreen from "./screens/FlowerLetterScreen";
 import FinaleScreen from "./screens/FinaleScreen";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-/** Shopfront outside (envelope) and inside (gifts). The gifts screen draws its own picture so the
- * gifts can sit on its shelves; the Backdrop only shows the envelope one. */
+/** Shopfront outside (envelope, timeline) and inside (gifts). The gifts screen draws its own picture so the
+ * gifts can sit on its shelves; the Backdrop only shows the outside one. */
 const SHOP_BG = `${BASE}/shop_bg.svg`;
 const SHOP_INSIDE_BG = `${BASE}/inside_shop_bg.svg`;
 
@@ -99,7 +100,12 @@ export default function Experience({ content: initial }: { content: Content }) {
     [lockInfo, unsealContent],
   );
   const backgrounds = useMemo(
-    () => ({ ...content.backgrounds, envelope: content.backgrounds.envelope ?? SHOP_BG, gifts: undefined }),
+    () => ({
+      ...content.backgrounds,
+      envelope: content.backgrounds.envelope ?? SHOP_BG,
+      timeline: content.backgrounds.timeline ?? SHOP_BG,
+      gifts: undefined,
+    }),
     [content.backgrounds],
   );
   const preloadList = useMemo(
@@ -117,7 +123,15 @@ export default function Experience({ content: initial }: { content: Content }) {
             title={settings.envelopeTitle}
             cardText={settings.cardText}
             lock={lock}
-            onOpened={() => go("gifts")}
+            onOpened={() => go(content.timeline.length > 0 ? "timeline" : "gifts")}
+          />
+        )}
+        {screen === "timeline" && (
+          <TimelineScreen
+            key="timeline"
+            entries={content.timeline}
+            letters={letters?.timeline ?? null}
+            onNext={() => go("gifts")}
           />
         )}
         {screen === "gifts" && (
