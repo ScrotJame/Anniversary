@@ -143,7 +143,7 @@ export default function Experience({ content: initial }: { content: Content }) {
           <EnvelopeScreen
             key="envelope"
             title={settings.envelopeTitle}
-            cardText={settings.cardText}
+            cardText={guest ? settings.guestCardText : settings.cardText}
             lock={lock}
             onOpened={() => go(content.timeline.length > 0 ? "timeline" : "gifts")}
           />

@@ -30,6 +30,7 @@ const DEFAULT_SETTINGS: Settings = {
   envelopeTitle: "Happy 1 Year Anniversary, My Lover!",
   finaleTitle: "HAPPY ANNIVERSARY",
   cardText: "Kỉ niệm 1 năm của chúng ta",
+  guestCardText: "Kỉ niệm 1 năm của chúng mình",
   unlockAt: null,
 };
 

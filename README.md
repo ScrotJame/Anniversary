@@ -81,7 +81,7 @@ Thêm hoặc xoá file trong các thư mục dưới đây, không cần sửa c
 | `timeline.json` | JSON | Màn Hành trình: `[{ "date": "2025-12-02", "title": "Ngày đầu tiên" }, …]` theo thứ tự hiển thị. `date` ghi `YYYY-MM-DD` thì hiện `02/12/2025`, ghi chữ khác (như `Tết 2026`) thì giữ nguyên. Không có file này thì bỏ qua màn |
 | `letters/timeline/01.txt`, `02.txt`, … | văn bản | Thư của từng mốc: số trong tên = thứ tự mốc trong `timeline.json`. Thiếu file thì mốc đó không có thư |
 | `guest-letters.txt` | văn bản | Thư cho **khách** (nhập sai mật mã), gom hết trong một file, chia phần bằng các dòng `[polaroid]`, `[memories]`, `[flowers]`, `[timeline 2]`… Hướng dẫn nằm ngay đầu file. File này **không mã hoá**, ai cũng đọc được |
-| `settings.json` | JSON | Tên hai người, ngày bắt đầu (`YYYY-MM-DD`), các tiêu đề, chữ trên thiệp, ngày mở thư (`unlockAt`) |
+| `settings.json` | JSON | Tên hai người, ngày bắt đầu (`YYYY-MM-DD`), các tiêu đề, chữ trên thiệp (`cardText`, và `guestCardText` cho khách), ngày mở thư (`unlockAt`) |
 
 - **Tên bài hát** lấy từ tên file: `01 - Perfect - Ed Sheeran.mp3` hiện là *Perfect · Ed Sheeran*. Nên dùng mp3 128–192 kbps, nhẹ hơn wav khoảng 10 lần.
 - **Ảnh** nên thu nhỏ còn khoảng 1600px ở cạnh dài trước khi bỏ vào, vì static export không tự nén ảnh.

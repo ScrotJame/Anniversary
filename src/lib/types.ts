@@ -12,6 +12,8 @@ export type Settings = {
   finaleTitle: string;
   /** Text written on the card shown after the envelope opens. */
   cardText: string;
+  /** The card's text for a guest (wrong code). */
+  guestCardText: string;
   /**
    * ISO date-time the envelope unlocks, e.g. "2026-12-02T00:00:00+07:00". Until then the site plays
    * music but the envelope stays shut, and letters/photos are shipped time-lock encrypted (see seal.ts).
