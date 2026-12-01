@@ -152,6 +152,7 @@ export default function Experience({ content: initial }: { content: Content }) {
           <TimelineScreen
             key="timeline"
             entries={content.timeline}
+            icons={content.timelineIcons}
             letters={letters.timeline}
             onNext={() => flashTo("gifts")}
           />

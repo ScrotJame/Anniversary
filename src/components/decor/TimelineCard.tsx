@@ -15,6 +15,8 @@ export const CARD_HEIGHT = 250;
 const NOTE_WIDTH = 210;
 /** Warm kraft paper, darker than the old white so the cards sit in the night scene instead of glaring. */
 const PAPER = "linear-gradient(170deg, #f9eed8 0%, #f0dfbd 55%, #e6cfa3 100%)";
+/** Icon formats without transparency, usually drawn on white. */
+const OPAQUE_ICON = /\.(jpe?g)$/i;
 
 /** A drift of snow along the top edge, like the snow on the shop's roof and sign. */
 function SnowCap() {
@@ -40,6 +42,7 @@ function SnowCap() {
  */
 export default function TimelineCard({
   entry,
+  icon,
   index,
   anchor,
   letter,
@@ -48,6 +51,8 @@ export default function TimelineCard({
   reduce,
 }: {
   entry: TimelineEntry;
+  /** A chibi icon from public/chibi-icon/; null shows a heart instead. */
+  icon: string | null;
   index: number;
   anchor: RopePoint;
   /** null: view-only (a guest, or no letter for this milestone). */
@@ -68,8 +73,14 @@ export default function TimelineCard({
       {/* vintage greeting-card double border */}
       <span aria-hidden className="pointer-events-none absolute inset-[5px] rounded-[2px] border-[3px] border-double border-wine/35" />
       <span className="relative block aspect-square w-full overflow-hidden rounded-[2px] bg-[radial-gradient(circle_at_50%_42%,#fffaf0_0%,#f6e6c6_70%,#ecd6ac_100%)] shadow-[inset_0_0_0_1px_rgb(107_15_26/0.15),inset_0_2px_6px_rgb(107_15_26/0.12)]">
-        {entry.icon ? (
-          <img src={entry.icon} alt="" draggable={false} className="size-full object-contain p-2" />
+        {icon ? (
+          // a JPG has no transparency: multiply melts its white background into the paper
+          <img
+            src={icon}
+            alt=""
+            draggable={false}
+            className={`size-full object-contain p-2 ${OPAQUE_ICON.test(icon) ? "mix-blend-multiply" : ""}`}
+          />
         ) : (
           <Heart className="size-full p-8 text-rose/85" />
         )}

@@ -26,8 +26,6 @@ export type TimelineEntry = {
   /** "YYYY-MM-DD" (shown as DD/MM/YYYY) or free text such as "Tết 2026"; "" shows no date. */
   date: string;
   title: string;
-  /** public/chibi-icon/NN-*.svg; null shows a heart instead. */
-  icon: string | null;
 };
 
 export type Content = {
@@ -41,6 +39,8 @@ export type Content = {
   };
   /** public/content/timeline.json, in order. Empty: the timeline screen is skipped. */
   timeline: TimelineEntry[];
+  /** Every image in public/chibi-icon/ (any name): the timeline screen shuffles them onto its cards each visit. */
+  timelineIcons: string[];
   /** Each letter is a list of paragraphs. */
   letters: {
     polaroid: string[];

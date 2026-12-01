@@ -165,9 +165,14 @@ function letter(name: string): string[] {
   return paragraphs(file);
 }
 
+/** Every image in public/chibi-icon/, whatever its name; the timeline screen picks among them at random. */
+function timelineIcons(): string[] {
+  return readDir(ICON_DIR, IMAGE_EXT).map((name) => `${BASE}/chibi-icon/${encodeURIComponent(name)}`);
+}
+
 /**
- * public/content/timeline.json plus public/chibi-icon/NN-*.svg and letters/timeline/NN.txt, matched by NN
- * (see src/lib/timeline.ts). No timeline.json: no timeline, no warning.
+ * public/content/timeline.json plus letters/timeline/NN.txt, matched by NN (see src/lib/timeline.ts).
+ * No timeline.json: no timeline, no warning.
  */
 function timeline(): { entries: TimelineEntry[]; letters: string[][]; orders: number[] } {
   const none = { entries: [], letters: [], orders: [] };
@@ -181,16 +186,11 @@ function timeline(): { entries: TimelineEntry[]; letters: string[][]; orders: nu
     return none;
   }
   const { entries, total, warnings } = parseTimeline(raw);
-  const icons = matchByNumber(readDir(ICON_DIR, IMAGE_EXT), total);
   const letterFiles = matchByNumber(readDir(TIMELINE_LETTERS, TEXT_EXT), total);
   for (const w of warnings) warn(w);
-  for (const w of icons.warnings) warn(`public/chibi-icon/${w}`);
   for (const w of letterFiles.warnings) warn(`public/content/letters/timeline/${w}`);
   return {
-    entries: entries.map(({ order, date, title }) => {
-      const icon = icons.files[order - 1];
-      return { date, title, icon: icon ? `${BASE}/chibi-icon/${encodeURIComponent(icon)}` : null };
-    }),
+    entries: entries.map(({ date, title }) => ({ date, title })),
     letters: entries.map(({ order }) => {
       const name = letterFiles.files[order - 1];
       return name ? paragraphs(path.join(TIMELINE_LETTERS, name)) : [];
@@ -238,6 +238,7 @@ export function loadContent({ reveal = false }: { reveal?: boolean } = {}): Cont
           finale: images("finale"),
         },
     timeline: milestones.entries,
+    timelineIcons: milestones.entries.length > 0 ? timelineIcons() : [],
     letters: sealed
       ? NO_LETTERS
       : {

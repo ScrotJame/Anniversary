@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import type { TimelineEntry } from "@/lib/types";
-import { ropeLayout } from "@/lib/timeline";
+import { ropeLayout, shuffleIcons } from "@/lib/timeline";
 import TimelineCard, { CARD_HEIGHT } from "@/components/decor/TimelineCard";
 import { FallingSnow } from "@/components/decor/Ambient";
 import { deviceHints, isLowEnd } from "@/lib/device";
@@ -15,10 +15,13 @@ const BULB_COLORS = ["#ffd68c", "#fff1c9"];
 
 export default function TimelineScreen({
   entries,
+  icons,
   letters,
   onNext,
 }: {
   entries: TimelineEntry[];
+  /** The chibi icons to scatter over the cards with the heart, in a new random order each visit. */
+  icons: string[];
   /** Index-aligned with entries (a guest's are the guest letters); a card without one is view-only. */
   letters: string[][] | null;
   onNext: () => void;
@@ -33,6 +36,8 @@ export default function TimelineScreen({
   const [scrolled, setScrolled] = useState(false);
   // This screen only ever renders in the browser (after the envelope), so reading navigator here is safe.
   const [lowEnd] = useState(() => isLowEnd(deviceHints()));
+  // Same reason Math.random is safe here (no server render to disagree with); fixed for the whole visit.
+  const [cardIcons] = useState(() => shuffleIcons(icons, entries.length));
   const canRead = letters !== null && letters.some((l) => l.length > 0);
 
   useEffect(() => {
@@ -137,6 +142,7 @@ export default function TimelineScreen({
             <TimelineCard
               key={i}
               entry={entry}
+              icon={cardIcons[i] ?? null}
               index={i}
               anchor={layout.anchors[i]}
               letter={letters && letters[i]?.length ? letters[i] : null}
@@ -159,7 +165,7 @@ export default function TimelineScreen({
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.6 + entries.length * 0.15 }}
         >
-          Vào gian hàng <span aria-hidden>🎁</span>
+          Vô trong thôi <span aria-hidden></span>
         </motion.button>
       </div>
     </motion.section>

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formatDate, matchByNumber, orderNumber, parseTimeline, ropeLayout, ROPE } from "../src/lib/timeline.ts";
+import { formatDate, matchByNumber, orderNumber, parseTimeline, ropeLayout, ROPE, shuffleIcons } from "../src/lib/timeline.ts";
 
 test("parseTimeline keeps valid items with their 1-based order", () => {
   const r = parseTimeline([
@@ -54,6 +54,51 @@ test("orderNumber reads the leading number", () => {
   assert.equal(orderNumber("hen-ho.svg"), null);
   assert.equal(orderNumber("00-x.svg"), null);
   assert.equal(orderNumber("3a.svg"), null);
+});
+
+/** Deterministic stand-in for Math.random. */
+function seeded(seed: number): () => number {
+  let s = seed;
+  return () => {
+    s = (s * 1664525 + 1013904223) % 2 ** 32;
+    return s / 2 ** 32;
+  };
+}
+
+const show = (r: (string | null)[]) => r.map((x) => x ?? "♥").join(",");
+
+test("shuffleIcons gives every card a different picture when there are enough", () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const r = shuffleIcons(["a", "b", "c", "d", "e"], 4, seeded(seed));
+    assert.equal(r.length, 4);
+    assert.equal(new Set(r).size, 4);
+  }
+});
+
+test("shuffleIcons mixes in the heart, never two neighbours alike and never two hearts side by side", () => {
+  for (let seed = 1; seed <= 200; seed++) {
+    const r = shuffleIcons(["a", "b", "c"], 9, seeded(seed));
+    assert.equal(r.length, 9);
+    for (let i = 1; i < r.length; i++) assert.notEqual(r[i], r[i - 1], `seed ${seed}: ${show(r)}`);
+    // each round of four uses the three icons and the heart once
+    assert.deepEqual(new Set(r.slice(0, 4)), new Set(["a", "b", "c", null]), `seed ${seed}: ${show(r)}`);
+    assert.deepEqual(new Set(r.slice(4, 8)), new Set(["a", "b", "c", null]), `seed ${seed}: ${show(r)}`);
+  }
+});
+
+test("shuffleIcons is actually random, the heart included", () => {
+  const runs = Array.from({ length: 40 }, (_, seed) => shuffleIcons(["a", "b", "c"], 4, seeded(seed + 1)));
+  assert.ok(new Set(runs.map(show)).size > 1);
+  assert.ok(new Set(runs.map((r) => r.indexOf(null))).size > 1, "the heart lands on different cards");
+});
+
+test("shuffleIcons with no icons or a single icon", () => {
+  assert.deepEqual(shuffleIcons([], 3), [null, null, null]);
+  for (let seed = 1; seed <= 10; seed++) {
+    const r = shuffleIcons(["a"], 5, seeded(seed));
+    for (let i = 1; i < r.length; i++) assert.notEqual(r[i], r[i - 1], show(r));
+  }
+  assert.deepEqual(shuffleIcons(["a", "b"], 0), []);
 });
 
 test("matchByNumber places files by their number, not their position", () => {

@@ -86,7 +86,7 @@ Thêm hoặc xoá file trong các thư mục dưới đây, không cần sửa c
 - **Tên bài hát** lấy từ tên file: `01 - Perfect - Ed Sheeran.mp3` hiện là *Perfect · Ed Sheeran*. Nên dùng mp3 128–192 kbps, nhẹ hơn wav khoảng 10 lần.
 - **Ảnh** nên thu nhỏ còn khoảng 1600px ở cạnh dài trước khi bỏ vào, vì static export không tự nén ảnh.
 - **Ảnh mẫu** (`*-mau.svg`) chỉ để demo. Thư mục nào có ảnh thật thì ảnh mẫu tự ẩn.
-- **Icon chibi của màn Hành trình** nằm ngoài `public/content/`, ở `public/chibi-icon/`: đặt tên `01-ten.svg`, `02-ten.svg`… Số đầu tên = thứ tự mốc trong `timeline.json`. Thiếu icon thì thẻ hiện trái tim. Icon được commit vào repo công khai này.
+- **Icon chibi của màn Hành trình** nằm ngoài `public/content/`, ở `public/chibi-icon/`: dùng `.svg`, `.png` hoặc `.jpg`, đặt tên gì cũng được. Mỗi lần vào trang, các icon và một hình trái tim được xáo ngẫu nhiên lên các thẻ. Mỗi hình được dùng một lượt rồi mới lặp lại, và hai thẻ cạnh nhau không bao giờ trùng hình (nên cũng không có hai trái tim liền nhau). Không có icon nào thì thẻ nào cũng hiện trái tim. Ảnh `.jpg` nền trắng được hoà vào màu giấy của thẻ nên không bị ô trắng; nên thu nhỏ icon còn khoảng 400–600px cho nhẹ. Thiếu icon thì thẻ hiện trái tim. Icon được commit vào repo công khai này.
 - **Ảnh nền từng màn:** đặt file tên `background.*` (jpg, png, webp, svg) vào thư mục của màn đó, ví dụ `polaroid/`, `collage/`, `memories/`, `finale/`, hoặc tạo thêm `flowers/`. Ảnh nền không bị tính là ảnh của màn.
   - Màn phong thư mặc định dùng `public/shop_bg.svg` (có thể thay bằng `envelope/background.*`).
   - Màn Hành trình cũng mặc định dùng `public/shop_bg.svg` (có thể thay bằng `timeline/background.*`).

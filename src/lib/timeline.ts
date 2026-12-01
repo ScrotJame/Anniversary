@@ -1,5 +1,5 @@
 /**
- * Timeline milestones: public/content/timeline.json, an icon per milestone in public/chibi-icon/NN-*.svg and a
+ * Timeline milestones: public/content/timeline.json, icons from public/chibi-icon shuffled onto the cards, and a
  * letter per milestone in public/content/letters/timeline/NN.txt, matched by the number NN (1 = first item).
  * Pure functions only (no fs, no React): used by content.ts at build time and by the timeline screen.
  */
@@ -31,12 +31,33 @@ export function parseTimeline(raw: unknown): ParsedTimeline {
   return { entries, total: raw.length, warnings };
 }
 
-/** "03-hen-ho.svg" → 3, "03.txt" → 3; no leading number (or 0) → null. */
+/** "03-hen-ho.txt" → 3, "03.txt" → 3; no leading number (or 0) → null. */
 export function orderNumber(fileName: string): number | null {
   const m = /^(\d+)(?=[-_.\s]|$)/.exec(fileName);
   if (!m) return null;
   const n = Number(m[1]);
   return n > 0 ? n : null;
+}
+
+/**
+ * One picture per card, picked at random from `icons` plus the heart (null), which counts as one more icon.
+ * The pool is reshuffled for each round, so every picture is used once before any repeats, and two
+ * neighbouring cards never share one: no two hearts side by side either. No icons: every card is a heart.
+ */
+export function shuffleIcons<T>(icons: readonly T[], count: number, random: () => number = Math.random): (T | null)[] {
+  if (icons.length === 0) return Array.from({ length: count }, () => null);
+  const out: (T | null)[] = [];
+  while (out.length < count) {
+    const round: (T | null)[] = [...icons, null];
+    for (let i = round.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [round[i], round[j]] = [round[j], round[i]];
+    }
+    // a new round must not start with the icon the last one ended on
+    if (round.length > 1 && round[0] === out[out.length - 1]) [round[0], round[1]] = [round[1], round[0]];
+    out.push(...round);
+  }
+  return out.slice(0, count);
 }
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
